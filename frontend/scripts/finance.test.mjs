@@ -2244,6 +2244,9 @@ test('mounted transaction form submits backend account/category IDs and retains 
     throw new ApiError(422, 'Expense exceeds available-to-spend for this account.')
   })
   try {
+    assert.equal(mounted.document.querySelector('#transaction-account [data-slot=select-value]').textContent, validAccountDto().name)
+    assert.equal(mounted.document.querySelector('#transaction-category [data-slot=select-value]').textContent, validCategoryDto().name)
+    assert.equal(mounted.document.querySelector('#transaction-type [data-slot=select-value]').textContent, 'Expense')
     await mounted.setInput('transaction-description', 'Groceries')
     await mounted.setInput('transaction-amount', '123.45')
     await mounted.submit()
@@ -3671,6 +3674,13 @@ test('goals server failures retain HTTP status and development guidance without 
 })
 
 async function mountGoalMoneyDialog({ accounts, direction = 'add', onSave = async () => {}, accountStatus = 'success', retryAccounts = async () => {} }) {
+  const goal = validGoalDto({ account_allocations: accounts.map((account, index) => ({ account_id: account.id, allocated_paise: (index + 1) * 1000 })) })
+  return mountFinanceDialog({ accounts, accountStatus, retryAccounts,
+    dialog: createElement(GoalMoneyDialog, { open: true, goal, direction, onOpenChange() {}, onSave, isSaving: false }),
+  })
+}
+
+async function mountFinanceDialog({ accounts = [], categories = [], accountStatus = 'success', retryAccounts = async () => {}, dialog }) {
   const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost/', pretendToBeVisual: true })
   const globalNames = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'MutationObserver', 'IS_REACT_ACT_ENVIRONMENT', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle']
   const previousGlobals = new Map(globalNames.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
@@ -3684,17 +3694,17 @@ async function mountGoalMoneyDialog({ accounts, direction = 'add', onSave = asyn
   })) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
   const { createRoot } = await import('react-dom/client')
   const root = createRoot(dom.window.document.getElementById('root'))
-  const goal = validGoalDto({ account_allocations: accounts.map((account, index) => ({ account_id: account.id, allocated_paise: (index + 1) * 1000 })) })
   const render = (list, status = accountStatus) => createElement(AccountCategoryContextForGoals.Provider, {
-    value: { accounts: { status, data: list, error: status === 'error' ? 'Account request failed.' : null }, categories: { status: 'success', data: [], error: null }, retryAccounts, retryCategories: async () => {} },
-  }, createElement(GoalMoneyDialog, { open: true, goal, direction, onOpenChange() {}, onSave, isSaving: false }))
+    value: { accounts: { status, data: list, error: status === 'error' ? 'Account request failed.' : null }, categories: { status, data: status === 'success' ? categories : [], error: null }, retryAccounts, retryCategories: async () => {} },
+  }, dialog)
   await act(async () => { root.render(render(accounts)); await new Promise((resolve) => setTimeout(resolve, 0)) })
   return {
     document: dom.window.document,
     async rerenderAccounts(list) { await act(async () => { root.render(render(list, 'success')); await new Promise((resolve) => setTimeout(resolve, 0)) }) },
     async rerenderAccountState(status, list = []) { await act(async () => { root.render(render(list, status)); await new Promise((resolve) => setTimeout(resolve, 0)) }) },
-    async selectAccount(name) {
-      const trigger = dom.window.document.querySelector('#goal-account')
+    selectAccount(name) { return this.selectOption('#goal-account', name) },
+    async selectOption(selector, name) {
+      const trigger = dom.window.document.querySelector(selector)
       assert.ok(trigger, 'Expected account selector')
       await act(async () => trigger.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true })))
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
@@ -3705,9 +3715,9 @@ async function mountGoalMoneyDialog({ accounts, direction = 'add', onSave = asyn
         option.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
       })
     },
-    selectedAccountText() { return dom.window.document.querySelector('#goal-account')?.textContent ?? '' },
-    async setAmount(value) {
-      const input = dom.window.document.querySelector('#goal-movement')
+    selectedAccountText() { return dom.window.document.querySelector('#goal-account [data-slot=select-value]')?.textContent ?? '' },
+    async setAmount(value, selector = '#goal-movement') {
+      const input = dom.window.document.querySelector(selector)
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set
       setter.call(input, value)
       await act(async () => input.dispatchEvent(new dom.window.Event('input', { bubbles: true })))
@@ -4407,7 +4417,7 @@ test('goal money dialog preserves a selected account that remains eligible after
   try {
     await mounted.selectAccount('Second account')
     await mounted.rerenderAccounts([secondary, primary, tertiaryGoalAccount()])
-    assert.match(mounted.selectedAccountText(), new RegExp(secondary.id))
+    assert.equal(mounted.selectedAccountText(), secondary.name)
     await mounted.setAmount('1.00')
     await mounted.submit()
     assert.deepEqual(calls, [[secondary.id, 100]])
@@ -4422,9 +4432,9 @@ test('goal money dialog replaces an ineligible selection and refuses to submit w
   const mounted = await mountGoalMoneyDialog({ accounts: [primary, secondary], onSave: async (...args) => calls.push(args) })
   try {
     await mounted.selectAccount('Second account')
-    assert.match(mounted.selectedAccountText(), new RegExp(secondary.id))
+    assert.equal(mounted.selectedAccountText(), secondary.name)
     await mounted.rerenderAccounts([tertiary, primary])
-    assert.match(mounted.selectedAccountText(), new RegExp(tertiary.id))
+    assert.equal(mounted.selectedAccountText(), tertiary.name)
     await mounted.setAmount('1.00')
     await mounted.submit()
     assert.deepEqual(calls, [[tertiary.id, 100]])
@@ -4601,5 +4611,61 @@ test('editing preserves exact paise and notes, and cancelling deletion leaves hi
   } finally {
     await mounted.unmount()
     mounted.close()
+  }
+})
+
+test('transaction edit resolves delayed names, switches categories by type and saves IDs', async () => {
+  const { TransactionDialog } = await server.ssrLoadModule('/src/components/transactions/TransactionDialog.tsx')
+  const account = validAccountDto()
+  const other = secondaryGoalAccount()
+  const food = validCategoryDto({ transaction_type: 'expense', name: 'Food' })
+  const pay = validCategoryDto({ id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'Pay' })
+  let saved
+  const mounted = await mountFinanceDialog({
+    accountStatus: 'loading', categories: [food, pay],
+    dialog: createElement(TransactionDialog, { open: true, initial: validTransactionDto(), onOpenChange() {}, async onSave(input) { saved = input } }),
+  })
+  const label = (field) => mounted.document.querySelector('#transaction-' + field + ' [data-slot=select-value]').textContent
+  try {
+    assert.match(label('account'), /Loading accounts/)
+    assert.match(label('category'), /Loading categories/)
+    assert.doesNotMatch(mounted.document.body.textContent, new RegExp(account.id + '|' + food.id))
+    await mounted.rerenderAccounts([account, other])
+    assert.equal(label('account'), account.name)
+    assert.equal(label('category'), food.name)
+    await mounted.selectOption('#transaction-account', other.name)
+    assert.equal(label('account'), other.name)
+    await mounted.selectOption('#transaction-type', 'Income')
+    assert.equal(label('type'), 'Income')
+    assert.equal(label('category'), pay.name)
+    await mounted.submit()
+    assert.equal(saved.account_id, other.id)
+    assert.equal(saved.category_id, pay.id)
+    assert.equal(saved.transaction_type, 'income')
+  } finally { await mounted.unmount(); mounted.close() }
+})
+
+test('budget category labels preserve the all-spending sentinel and selected IDs on create and edit', async () => {
+  const { BudgetDialog } = await server.ssrLoadModule('/src/components/budgets/BudgetDialog.tsx')
+  const food = validCategoryDto({ transaction_type: 'expense', name: 'Food' })
+  for (const budget of [undefined, { id: 'existing', category_id: food.id, category_name: food.name, month_start: '2026-01-01', limit_paise: 1000 }]) {
+    let saved
+    const mounted = await mountFinanceDialog({
+      categories: [food],
+      dialog: createElement(BudgetDialog, { open: true, budget, onOpenChange() {}, async onSave(input) { saved = input } }),
+    })
+    try {
+      const trigger = mounted.document.querySelector('#budget-category [data-slot=select-value]')
+      if (!budget) {
+        assert.equal(trigger.textContent, 'All spending')
+        await mounted.setAmount('10', '#budget-limit')
+        await mounted.submit()
+        assert.equal(saved.category_id, null)
+        await mounted.selectOption('#budget-category', 'Food')
+      }
+      assert.equal(trigger.textContent, food.name)
+      await mounted.submit()
+      assert.equal(saved.category_id, food.id)
+    } finally { await mounted.unmount(); mounted.close() }
   }
 })

@@ -56,10 +56,10 @@ export function BudgetsPage() {
       </section>
 
       {state.status === 'success' && budgets.length === 0 ? (
-        <Card><CardContent className="p-0"><EmptyState icon={Wallet} title="Start with a spending plan" description="Create an overall monthly budget or a category budget to see server-calculated spending." action={<Button onClick={openCreate}><Plus />Create a budget</Button>} /></CardContent></Card>
+        <Card><CardContent className="p-0"><EmptyState icon={Wallet} title="Start with a spending plan" description="Create an overall monthly budget or a category budget to see your spending." action={<Button onClick={openCreate}><Plus />Create a budget</Button>} /></CardContent></Card>
       ) : budgets.length > 0 && (
         <section aria-labelledby="budget-list-heading">
-          <div className="mb-3 flex items-center justify-between gap-4"><div><h2 id="budget-list-heading" className="font-semibold text-foreground">Monthly budgets</h2><p className="mt-1 text-xs text-muted-foreground">Spending and remaining amounts are calculated by the backend.</p></div><Badge variant="outline" className="hidden sm:inline-flex">{formatMonth(month)}</Badge></div>
+          <div className="mb-3 flex items-center justify-between gap-4"><div><h2 id="budget-list-heading" className="font-semibold text-foreground">Monthly budgets</h2><p className="mt-1 text-xs text-muted-foreground">Track how much you’ve spent and what’s left this month.</p></div><Badge variant="outline" className="hidden sm:inline-flex">{formatMonth(month)}</Badge></div>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {budgets.map((budget) => {
               const remaining = BigInt(budget.remaining_paise)

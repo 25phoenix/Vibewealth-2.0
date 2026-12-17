@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { NamedSelect } from '@/components/shared/NamedSelect'
 import { FormField } from '@/components/shared/FormField'
 import { useAccountCategoryData } from '@/hooks/accountCategoryContext'
 import { getTodayDateKey, isValidDateKey } from '@/lib/format'
@@ -67,7 +67,7 @@ function GoalEditorForm({ goal, onCancel, onSave, isSaving }: {
         <DialogTitle>{goal ? 'Edit savings goal' : 'Create a savings goal'}</DialogTitle>
         <DialogDescription>Choose a target and a date to work towards.</DialogDescription>
       </DialogHeader>
-      <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
         <FormField id="goal-name" label="Goal name">
         <Input id="goal-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} autoFocus placeholder="e.g. Emergency fund" />
         </FormField>
@@ -102,7 +102,7 @@ export function GoalMoneyDialog({ open, goal, direction, onOpenChange, onSave, i
   const key = `${goal?.id ?? 'none'}-${direction}-${open ? 'open' : 'closed'}`
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-sm">
         {open && goal && <GoalMoneyForm key={key} goal={goal} direction={direction} onCancel={() => onOpenChange(false)} onSave={onSave} isSaving={isSaving} />}
       </DialogContent>
     </Dialog>
@@ -129,11 +129,11 @@ function GoalMoneyForm({ goal, direction, onCancel, onSave, isSaving }: {
       .filter((allocation) => allocation.allocated_paise > 0)
       .map((allocation) => ({
         id: allocation.account_id,
-        name: accounts.data.find((account) => account.id === allocation.account_id)?.name ?? `Archived account (${allocation.account_id})`,
+        name: accounts.data.find((account) => account.id === allocation.account_id)?.name ?? (accounts.status === 'loading' ? 'Loading account…' : 'Unavailable account'),
         availableToSpendPaise: null as number | null,
         allocatedPaise: allocation.allocated_paise,
       }))
-  }, [accounts.data, direction, goal.account_allocations])
+  }, [accounts.data, accounts.status, direction, goal.account_allocations])
   const [accountId, setAccountId] = useState(eligibleAccounts[0]?.id ?? '')
   const [error, setError] = useState('')
   const submitting = useRef(false)
@@ -176,12 +176,16 @@ function GoalMoneyForm({ goal, direction, onCancel, onSave, isSaving }: {
         <DialogTitle>{direction === 'add' ? 'Add to goal' : 'Withdraw from goal'}</DialogTitle>
         <DialogDescription>{goal.name}. This does not create an income or expense transaction.</DialogDescription>
       </DialogHeader>
-      <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
         <FormField id="goal-account" label="Account">
-          <Select value={accountId} onValueChange={(value) => { if (value) setAccountId(value) }} disabled={isSaving || outcomeUnknown || (direction === 'add' && accounts.status !== 'success')}>
-            <SelectTrigger id="goal-account" className="w-full"><SelectValue placeholder="Choose an account" /></SelectTrigger>
-            <SelectContent>{eligibleAccounts.map((account) => <SelectItem key={account.id} value={account.id}>{account.name}{direction === 'add' ? ` · available ${amountInputValue(account.availableToSpendPaise!)}` : ` · allocated ${amountInputValue(account.allocatedPaise!)}`}</SelectItem>)}</SelectContent>
-          </Select>
+          <NamedSelect id="goal-account" value={accountId} onChange={setAccountId}
+            disabled={isSaving || outcomeUnknown || (direction === 'add' && accounts.status !== 'success')}
+            placeholder={accounts.status === 'loading' ? 'Loading accounts…' : 'Choose an account'}
+            options={eligibleAccounts.map((account) => ({
+              ...account,
+              detail: direction === 'add' ? `available ${amountInputValue(account.availableToSpendPaise!)}` : `allocated ${amountInputValue(account.allocatedPaise!)}`,
+            }))}
+          />
         </FormField>
         {accounts.status === 'loading' && direction === 'add' && <p role="status" className="text-sm text-muted-foreground">Loading accounts…</p>}
         {accounts.status === 'error' && direction === 'add' && <div className="grid gap-2"><p role="alert" className="text-sm text-destructive">Could not load accounts. {accounts.error || 'Please try again.'}</p><Button type="button" variant="outline" onClick={() => void retryAccounts()} disabled={isSaving}>Retry accounts</Button></div>}

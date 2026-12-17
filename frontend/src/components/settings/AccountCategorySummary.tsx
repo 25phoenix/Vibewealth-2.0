@@ -48,11 +48,11 @@ export function AccountCategorySummary() {
   const expenseCategories = categories.data.filter((category) => category.transaction_type === 'expense')
 
   return (
-    <div className="grid gap-4" aria-label="Backend account and category data">
+    <div className="grid gap-4" aria-label="Accounts and categories">
       <Card className="gap-0 py-0">
         <CardHeader className="px-5 pb-1 pt-5">
           <div className="flex items-center gap-2"><Wallet size={17} className="text-primary" /><CardTitle className="text-base">Accounts</CardTitle></div>
-          <CardDescription>Balances and available-to-spend amounts from your authenticated account.</CardDescription>
+          <CardDescription>Balances and available-to-spend amounts for your accounts.</CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-4">
           {accounts.status === "success" && <AccountEditor />}
@@ -66,7 +66,7 @@ export function AccountCategorySummary() {
       <Card className="gap-0 py-0">
         <CardHeader className="px-5 pb-1 pt-5">
           <div className="flex items-center gap-2"><Tags size={17} className="text-primary" /><CardTitle className="text-base">Active categories</CardTitle></div>
-          <CardDescription>Backend categories available for future transaction integration.</CardDescription>
+          <CardDescription>Available categories for income and expenses.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 p-5 pt-4">
           {categories.status === 'loading' && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Loading categories…</p>}

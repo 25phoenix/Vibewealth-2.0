@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { NamedSelect } from '@/components/shared/NamedSelect'
 import { FormField } from '@/components/shared/FormField'
 import { useAccountCategoryData } from '@/hooks/accountCategoryContext'
 import { formatMonth, getIndiaMonthStart } from '@/lib/format'
@@ -45,6 +45,14 @@ function BudgetForm({ budget, onCancel, onSave, isSaving }: {
   const monthStart = budget?.month_start ?? getIndiaMonthStart()
   const expenseCategories = categories.data.filter((item) => item.transaction_type === 'expense')
 
+  const categoryOptions = [{ id: '__overall', name: 'All spending' }, ...expenseCategories]
+  if (budget?.category_id && !expenseCategories.some((item) => item.id === budget.category_id)) {
+    categoryOptions.push({
+      id: budget.category_id,
+      name: budget.category_name ?? (categories.status === 'loading' ? 'Loading category…' : 'Archived category'),
+    })
+  }
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const limitPaise = parseAmountToPaise(limit)
@@ -62,12 +70,12 @@ function BudgetForm({ budget, onCancel, onSave, isSaving }: {
         <DialogTitle>{budget ? 'Edit budget' : 'Create a budget'}</DialogTitle>
         <DialogDescription>Set a monthly spending limit for all spending or one expense category.</DialogDescription>
       </DialogHeader>
-      <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
         <FormField id="budget-category" label="Category">
-          <Select value={categoryId} onValueChange={(value) => { if (value) setCategoryId(value) }}>
-            <SelectTrigger id="budget-category" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="__overall">Overall monthly budget</SelectItem>{budget?.category_id && !expenseCategories.some((item) => item.id === budget.category_id) && <SelectItem value={budget.category_id}>{budget.category_name ?? 'Archived category'} (archived)</SelectItem>}{expenseCategories.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
-          </Select>
+          <NamedSelect id="budget-category" value={categoryId} onChange={setCategoryId}
+            options={categoryOptions}
+            placeholder={categories.status === 'loading' ? 'Loading categories…' : 'Select a category'}
+          />
         </FormField>
         <FormField id="budget-limit" label="Monthly limit (INR)">
           <Input id="budget-limit" type="number" min="0.01" step="0.01" inputMode="decimal" value={limit} onChange={(event) => setLimit(event.target.value)} placeholder="0.00" />

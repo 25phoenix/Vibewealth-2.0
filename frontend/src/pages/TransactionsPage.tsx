@@ -4,7 +4,7 @@ import { Plus, ReceiptText, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { NamedSelect } from '@/components/shared/NamedSelect'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Notice } from '@/components/shared/Notice'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -140,34 +140,25 @@ export function TransactionsPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input aria-label="Search this page of transactions" placeholder="Search this page" value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" />
             </div>
-            <Select value={query.transaction_type ?? 'all'} onValueChange={(value) => {
-              if (value === 'all' || value === 'income' || value === 'expense') {
-                setFilters({ transaction_type: value === 'all' ? undefined : value, category_id: undefined })
-              }
-            }}>
-              <SelectTrigger aria-label="Filter by type" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All types</SelectItem>
-                <SelectItem value="income">Income</SelectItem>
-                <SelectItem value="expense">Expenses</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={query.account_id ?? 'all'} onValueChange={(value) => { if (value) setFilters({ account_id: value === 'all' ? undefined : value }) }}>
-              <SelectTrigger aria-label="Filter by account" className="w-full" disabled={accounts.status !== 'success'}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All accounts</SelectItem>
-                {accounts.data.map((account) => <SelectItem key={account.id} value={account.id}>{account.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={query.category_id ?? 'all'} onValueChange={(value) => { if (value) setFilters({ category_id: value === 'all' ? undefined : value }) }}>
-              <SelectTrigger aria-label="Filter by category" className="w-full" disabled={categories.status !== 'success'}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All active categories</SelectItem>
-                {categories.data
-                  .filter((item) => !query.transaction_type || item.transaction_type === query.transaction_type)
-                  .map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <NamedSelect ariaLabel="Filter by type" value={query.transaction_type ?? 'all'}
+              options={[{ id: 'all', name: 'All types' }, { id: 'income', name: 'Income' }, { id: 'expense', name: 'Expense' }]}
+              onChange={(value) => {
+                if (value === 'all' || value === 'income' || value === 'expense') {
+                  setFilters({ transaction_type: value === 'all' ? undefined : value, category_id: undefined })
+                }
+              }}
+            />
+            <NamedSelect ariaLabel="Filter by account" value={query.account_id ?? 'all'}
+              disabled={accounts.status !== 'success'} placeholder="Select an account"
+              options={[{ id: 'all', name: 'All accounts' }, ...accounts.data]}
+              onChange={(value) => setFilters({ account_id: value === 'all' ? undefined : value })}
+            />
+            <NamedSelect ariaLabel="Filter by category" value={query.category_id ?? 'all'}
+              disabled={categories.status !== 'success'} placeholder="Select a category"
+              options={[{ id: 'all', name: 'All active categories' }, ...categories.data
+                .filter((item) => !query.transaction_type || item.transaction_type === query.transaction_type)]}
+              onChange={(value) => setFilters({ category_id: value === 'all' ? undefined : value })}
+            />
             <Button variant="ghost" size="sm" className="justify-self-start text-muted-foreground" onClick={clearFilters}>Reset filters</Button>
             <label className="grid gap-1 text-xs text-muted-foreground">From<Input aria-label="From date" type="date" value={query.date_from ?? ''} max={query.date_to || undefined} onChange={(event) => {
               const dateFrom = event.target.value || undefined
@@ -180,17 +171,17 @@ export function TransactionsPage() {
           </div>
 
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>{search ? `${visibleTransactions.length} matches on this page` : `Showing ${pageStart}–${pageEnd}`} · {transactionCount} transaction{transactionCount === 1 ? '' : 's'} across server filters</span>
+            <span>{search ? `${visibleTransactions.length} matches on this page` : `Showing ${pageStart}–${pageEnd}`} · {transactionCount} transaction{transactionCount === 1 ? '' : 's'} across filters</span>
             <span>Newest first · page size {list.data?.limit ?? PAGE_SIZE}</span>
           </div>
 
           {list.status === 'loading' && <p role="status" aria-live="polite" className="py-10 text-center text-sm text-muted-foreground">Loading transactions…</p>}
           {list.status === 'error' && <div className="grid justify-items-center gap-3 py-10"><p role="alert" className="text-sm text-destructive">Could not load transactions: {list.error}</p><Button variant="outline" onClick={() => void retryList()}>Retry transactions</Button></div>}
           {list.status === 'success' && transactionCount === 0 && hasActiveFilters
-            && <EmptyState icon={ReceiptText} title="No transactions match" description={search.trim() ? 'No descriptions on the loaded page match your search. Search covers the loaded page only.' : 'No transaction history matches these server filters. Try changing the filters.'} />}
+            && <EmptyState icon={ReceiptText} title="No transactions match" description={search.trim() ? 'No descriptions on the loaded page match your search. Search covers the loaded page only.' : 'No transaction history matches these filters. Try changing the filters.'} />}
           {list.status === 'success' && transactionCount === 0 && !hasActiveFilters
             && <EmptyState icon={ReceiptText} title="No transactions yet" description="Add an income or expense to begin your transaction history." action={canStartTransaction ? <Button onClick={openCreateDialog}><Plus />Add transaction</Button> : undefined} />}
-          {list.status === 'success' && transactionCount > 0 && visibleTransactions.length === 0 && <EmptyState icon={ReceiptText} title="No transactions match" description={search ? 'No descriptions on this page match your search. Search covers the loaded page only.' : 'Try changing the server filters.'} />}
+          {list.status === 'success' && transactionCount > 0 && visibleTransactions.length === 0 && <EmptyState icon={ReceiptText} title="No transactions match" description={search ? 'No descriptions on this page match your search. Search covers the loaded page only.' : 'Try changing the filters.'} />}
           {list.status === 'success' && visibleTransactions.length > 0 && (
             <div className="transaction-table" role="table" aria-label="Transactions">
               <div className="transaction-table-head" role="row">

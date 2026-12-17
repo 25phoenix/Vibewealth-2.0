@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { NamedSelect } from '@/components/shared/NamedSelect'
 import { Textarea } from '@/components/ui/textarea'
 import { FormField } from '@/components/shared/FormField'
 import { useAccountCategoryData } from '@/hooks/accountCategoryContext'
@@ -43,12 +43,12 @@ export function TransactionForm({ initial, onCancel, onSave, isSaving, recoveryO
   const { accounts, categories } = useAccountCategoryData()
   const today = getTodayDateKey()
   const defaultAccount = accounts.data.find((account) => account.is_default) ?? accounts.data[0]
-  const firstExpenseCategory = categories.data.find((item) => item.transaction_type === 'expense')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [amount, setAmount] = useState(initial ? String(initial.amount_paise).padStart(3, '0').replace(/(..)$/, '.$1') : '')
   const [type, setType] = useState<ApiTransactionType>(initial?.transaction_type ?? 'expense')
-  const [accountId, setAccountId] = useState(initial?.account_id ?? defaultAccount?.id ?? '')
-  const [categoryId, setCategoryId] = useState(initial?.category_id ?? firstExpenseCategory?.id ?? '')
+  const [chosenAccount, setAccountId] = useState(initial?.account_id)
+  const accountId = chosenAccount ?? defaultAccount?.id ?? ''
+  const [chosenCategory, setCategoryId] = useState(initial?.category_id)
   const [date, setDate] = useState(initial?.transaction_date ?? today)
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState('')
@@ -56,6 +56,7 @@ export function TransactionForm({ initial, onCancel, onSave, isSaving, recoveryO
   const [outcomeUncertain, setOutcomeUncertain] = useState(false)
   const selectedAccount = accounts.data.find((account) => account.id === accountId)
   const matchingCategories = categories.data.filter((item) => item.transaction_type === type)
+  const categoryId = chosenCategory ?? matchingCategories[0]?.id ?? ''
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -69,7 +70,7 @@ export function TransactionForm({ initial, onCancel, onSave, isSaving, recoveryO
     if (!description.trim()) return setError('Enter a description for this transaction.')
     if (description.trim().length > 120) return setError('Use 120 characters or fewer for the description.')
     if (amountPaise === null) return setError('Enter a positive amount with no more than two decimal places and within the supported limit.')
-    if (!selectedAccount) return setError('Choose an account from your backend account list.')
+    if (!selectedAccount) return setError('Choose one of your accounts.')
     if (!selectedCategory || selectedCategory.transaction_type !== type) return setError('Choose an active category that matches this transaction type.')
     if (!isValidDateKey(date)) return setError('Choose a valid transaction date.')
     if (date > today) return setError('Transaction date cannot be in the future.')
@@ -135,9 +136,9 @@ export function TransactionForm({ initial, onCancel, onSave, isSaving, recoveryO
     <>
       <DialogHeader>
         <DialogTitle>{initial ? 'Edit transaction' : 'Add transaction'}</DialogTitle>
-        <DialogDescription>Record an income or expense on one of your backend accounts.</DialogDescription>
+        <DialogDescription>Record an income or expense on one of your accounts.</DialogDescription>
       </DialogHeader>
-      <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
         <FormField id="transaction-description" label="Description">
           <Input id="transaction-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={120} autoFocus disabled={fieldsDisabled} />
         </FormField>
@@ -146,33 +147,31 @@ export function TransactionForm({ initial, onCancel, onSave, isSaving, recoveryO
             <Input id="transaction-amount" type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" disabled={fieldsDisabled} />
           </FormField>
           <FormField id="transaction-type" label="Type">
-            <Select value={type} onValueChange={(value) => {
-              if (value === 'income' || value === 'expense') {
+            <NamedSelect id="transaction-type" value={type} disabled={fieldsDisabled}
+              options={[{ id: 'expense', name: 'Expense' }, { id: 'income', name: 'Income' }]}
+              onChange={(value) => {
+                if (value !== 'income' && value !== 'expense') return
                 setType(value)
-                setCategoryId(categories.data.find((item) => item.transaction_type === value)?.id ?? '')
+                setCategoryId(undefined)
                 setError('')
-              }
-            }}>
-            <SelectTrigger id="transaction-type" className="w-full" disabled={fieldsDisabled}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="expense">Expense</SelectItem>
-                <SelectItem value="income">Income</SelectItem>
-              </SelectContent>
-            </Select>
+              }}
+            />
           </FormField>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField id="transaction-account" label="Account">
-            <Select value={accountId} onValueChange={(value) => { if (value) setAccountId(value) }}>
-              <SelectTrigger id="transaction-account" className="w-full" disabled={fieldsDisabled || accounts.status !== 'success'}><SelectValue placeholder="Select an account" /></SelectTrigger>
-              <SelectContent>{accounts.data.map((account) => <SelectItem key={account.id} value={account.id}>{account.name}{account.is_default ? ' · Default' : ''}</SelectItem>)}</SelectContent>
-            </Select>
+            <NamedSelect id="transaction-account" value={accountId} onChange={setAccountId}
+              disabled={fieldsDisabled || accounts.status !== 'success'}
+              placeholder={accounts.status === 'loading' ? 'Loading accounts…' : 'Select an account'}
+              options={accounts.data.map((account) => ({ ...account, detail: account.is_default ? 'Default' : undefined }))}
+            />
           </FormField>
           <FormField id="transaction-category" label="Category">
-            <Select value={categoryId} onValueChange={(value) => { if (value) setCategoryId(value) }}>
-              <SelectTrigger id="transaction-category" className="w-full" disabled={fieldsDisabled || categories.status !== 'success'}><SelectValue placeholder="Select a category" /></SelectTrigger>
-              <SelectContent>{matchingCategories.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
-            </Select>
+            <NamedSelect id="transaction-category" value={categoryId} onChange={setCategoryId}
+              disabled={fieldsDisabled || categories.status !== 'success'}
+              placeholder={categories.status === 'loading' ? 'Loading categories…' : 'Select a category'}
+              options={matchingCategories}
+            />
           </FormField>
         </div>
         <FormField id="transaction-date" label="Date">
