@@ -162,3 +162,8 @@
   .chat-log { max-height: calc(100dvh - 370px); padding: 17px 14px; }
   .chat-composer { padding: 12px; }
 }
+
+.assistant-page > *, .assistant-content, .chat-bubble, .chat-assistant { min-width: 0; }
+.chat-log { grid-template-columns: minmax(0, 1fr); max-height: max(260px, 50dvh); }
+.chat-bubble p, .assistant-page [role="alert"] { overflow-wrap: anywhere; }
+.assistant-page button { max-width: 100%; white-space: normal; height: auto; min-height: 2rem; }

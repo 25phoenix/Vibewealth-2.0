@@ -32,7 +32,7 @@ export function useAssistantConversation(enabled=true) {
   const [historyOffset,setHistoryOffset]=useState(0),[totalMessages,setTotalMessages]=useState(0)
   const [totalConversations,setTotalConversations]=useState(0),[pollPaused,setPollPaused]=useState(false)
   const epoch=useRef(0),mounted=useRef(false),busy=useRef(false),active=useRef<string|null>(null)
-  const creation=useRef<string|null>(null),pending=useRef<Operation|null>(null),retryAt=useRef(0)
+  const creation=useRef<{id: string; title: string}|null>(null),pending=useRef<Operation|null>(null),retryAt=useRef(0)
   const requests=useRef(new Map<AbortController,'read'|'write'>())
   const accepted=useRef(new Map<string,{attempt: number; status: string}>())
   const valid=useCallback((e: number,id?: string)=>mounted.current && epoch.current===e && (id===undefined || active.current===id),[])
@@ -138,7 +138,9 @@ export function useAssistantConversation(enabled=true) {
     }
     const e=invalidate();busy.current=true;setBusy(true);setError(null);setPollPaused(false)
     try{let current=conversation
-      if(!current){creation.current??=crypto.randomUUID();current=await request('write',s=>assistantApi.create(creation.current!,null,s))
+      if(!current){creation.current??={id:crypto.randomUUID(),title:Array.from(normalized.replace(/\s+/g,' ')).slice(0,64).join('').trim()}
+        const {id,title}=creation.current
+        current=await request('write',s=>assistantApi.create(id,title,s))
         if(!valid(e))return false;active.current=current.id;setConversation(current)}
       const operation: Operation={marker:{version:1,userId:owner!,conversationId:current.id,key:crypto.randomUUID()},content:normalized}
       remember(operation);return await submitOperation(operation,e,'initial')

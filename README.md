@@ -4,7 +4,9 @@ VibeWealth is a personal finance application in development. The repository
 contains a React frontend and a separate FastAPI backend. Frontend registration,
 login, session restoration, and logout use the backend. Settings loads
 authenticated account balances and active categories. Transactions, budgets, savings goals and dashboard summaries use the authenticated backend.
-Assistant generation is unavailable and existing conversations are preserved.
+The rule-based assistant answers read-only questions from your own records.
+It uses local Python rules and PostgreSQL, with no model or external service.
+Apply the backend migrations through `ab71ca8e1042` before opening Assistant.
 
 ## Current implementation
 
@@ -41,7 +43,7 @@ Assistant generation is unavailable and existing conversations are preserved.
   balances and budget totals use integer-paise arithmetic. Budget API limits are
   JSON integers; potentially large spending, remaining, and basis-point totals
   are returned as exact decimal strings.
-- Account recovery and assistant generation are unavailable.
+- Account recovery remains unavailable.
 
 The current backend is a development foundation, not a production launch
 declaration. See the backend guide for security, database, and testing limits.
@@ -67,7 +69,7 @@ workflow uses Docker Engine and Compose in WSL2 Ubuntu.
 
 ## Repository layout
 
-- `frontend/` — React app with backend authentication, account/category reads, transactions, budgets, savings goals, and dashboard summaries; assistant generation is disabled.
+- `frontend/` — React app with backend authentication, account/category reads, transactions, budgets, savings goals, dashboard summaries, and a rule-based assistant.
 - `backend/` — FastAPI application, SQLAlchemy models, migrations, and tests.
 - `docs/` — product requirements and architecture notes.
 

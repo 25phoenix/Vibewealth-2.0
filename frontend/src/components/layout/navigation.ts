@@ -19,7 +19,7 @@ export const navigationItems: NavigationItem[] = [
   { label: 'Transactions', icon: WalletCards, description: 'Track money coming in and going out' },
   { label: 'Budgets', icon: ChartNoAxesCombined, description: 'Plan spending by category' },
   { label: 'Savings Goals', icon: Goal, description: 'Make progress towards what matters' },
-  { label: 'AI Assistant', icon: Bot, description: 'Get context-aware money guidance' },
+  { label: 'Assistant', icon: Bot, description: 'Get context-aware money guidance' },
 ]
 
 export const settingsItem: NavigationItem = {

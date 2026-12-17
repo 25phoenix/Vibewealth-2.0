@@ -41,7 +41,7 @@ export function AppSidebar({ activePage, onNavigate }: SidebarProps) {
           <Icon aria-hidden="true" />
           <span>{item.label}</span>
         </SidebarMenuButton>
-        {item.label === 'AI Assistant' && (
+        {item.label === 'Assistant' && (
           <SidebarMenuBadge className="right-2 rounded-full bg-primary/10 px-2 text-[10px] font-semibold text-primary">
             New
           </SidebarMenuBadge>

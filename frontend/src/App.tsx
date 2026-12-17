@@ -1,4 +1,3 @@
-import { authenticatedFirstName } from "@/lib/authIdentity"
 import { lazy, Suspense, useState, type CSSProperties } from 'react'
 import { Header } from '@/components/layout/Header'
 import { AppSidebar } from '@/components/layout/Sidebar'
@@ -20,6 +19,7 @@ import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import type { AuthSessionIdentity } from '@/types/auth'
 import './App.css'
 
+const Assistant = lazy(() => import('@/pages/AssistantPage').then(module => ({ default: module.Assistant })))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
 const TransactionsPage = lazy(() => import('@/pages/TransactionsPage').then((module) => ({ default: module.TransactionsPage })))
 const BudgetsPage = lazy(() => import('@/pages/BudgetsPage').then((module) => ({ default: module.BudgetsPage })))
@@ -45,7 +45,7 @@ function AppFrame() {
     if (item) handleNavigate(item)
   }
 
-  const showAssistant = () => goToPage('AI Assistant')
+  const showAssistant = () => goToPage('Assistant')
 
   return (
     <>
@@ -59,7 +59,7 @@ function AppFrame() {
         />
         <div className="mx-4 mt-3 rounded-xl border border-primary/15 bg-secondary px-3 py-2 text-xs leading-relaxed text-secondary-foreground sm:mx-6">
           <p role="status" aria-live="polite">
-            Signed in as {auth.user?.email}. Accounts, active categories, transactions, budgets, savings goals, and dashboard summaries are connected to this account. Assistant conversations are persistent; generation is unavailable.
+            Signed in as {auth.user?.email}. Accounts, active categories, transactions, budgets, savings goals, and dashboard summaries are connected to this account. Your rule-based assistant saves conversations.
           </p>
           {auth.authError && <p role="alert" className="mt-1 text-destructive">{auth.authError}</p>}
         </div>
@@ -69,9 +69,9 @@ function AppFrame() {
             {activeItem.label === 'Transactions' && <TransactionsPage />}
             {activeItem.label === 'Budgets' && <BudgetsPage />}
             {activeItem.label === 'Savings Goals' && <SavingsGoalsPage />}
-            {activeItem.label === "AI Assistant" && <div className="page-content"><h1 className="text-xl font-semibold">AI Assistant</h1><p className="mt-3 text-muted-foreground">Hi {authenticatedFirstName(auth.user)}. Generation is unavailable in this release. Your saved conversations are preserved.</p></div>}
+            {activeItem.label === 'Assistant' && <Assistant />}
             {activeItem.label === 'Settings' && <SettingsPage />}
-            {!['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'AI Assistant', 'Settings'].includes(activeItem.label)
+            {!['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Assistant', 'Settings'].includes(activeItem.label)
               && <PlaceholderPage item={activeItem} onBack={() => handleNavigate(navigationItems[0])} />}
           </Suspense>
         </div>

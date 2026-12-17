@@ -67,7 +67,7 @@ export function SettingsPage() {
         <Card className="gap-0 py-0">
           <CardHeader className="px-5 pb-1 pt-5"><div className="flex items-center gap-2"><LockKeyhole size={17} className="text-primary" /><CardTitle className="text-base">About and privacy</CardTitle></div><CardDescription>VibeWealth 2.0 · frontend preview</CardDescription></CardHeader>
           <CardContent className="px-5 pb-5 pt-3">
-            <p className="text-sm leading-relaxed text-muted-foreground">Your identity, accounts, categories, transactions, budgets, savings goals, and dashboard summaries come from your account. Assistant generation is unavailable. Display preferences are saved locally in this browser; profile editing is unavailable.</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">Your identity, accounts, categories, transactions, budgets, savings goals, and dashboard summaries come from your account. The rule-based assistant can read your records. Display preferences are saved locally in this browser; profile editing is unavailable.</p>
           </CardContent>
         </Card>
       </div>

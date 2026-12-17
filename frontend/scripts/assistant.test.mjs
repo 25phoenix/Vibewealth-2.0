@@ -52,6 +52,7 @@ test('assistant API uses authenticated no-store requests, header keys and alloca
   await service.list();await service.create(id);await service.get(id);await service.messages(id)
   await service.submit(id,key,'Show my accounts');await service.lookup(key);await service.turn(id,key)
   await service.action(id,key,'retry',1);await service.action(id,key,'abandon',1);await service.delete(id)
+  assert.ok(calls.some(({url,options})=>url.endsWith('/messages?mode=rules') && options.method==='POST'))
   assert.ok(calls.every(({url,options})=>url.includes('/api/assistant/') && options.credentials==='include' && options.cache==='no-store'))
   assert.ok(calls.every(({url})=>!url.includes(key)||url.includes('/turns/')))
   assert.equal(calls.find(c=>c.url.endsWith('/turns/by-key')).options.headers.get('Idempotency-Key'),key)
@@ -790,5 +791,33 @@ test('late original HTTP success after a refused same-key resend is ignored unti
     assert.equal(current().isTyping,false);assert.equal(current().hasMoreMessages,false)
     await act(async()=>current().recover()) // Already reconciled: no additional request.
     assert.equal(posts.length,2);assert.equal(lookups.length,1)
+  })
+})
+
+test('purchase replies highlight the conclusion only, including saved history', async () => {
+  const openings = [
+    ['You can’t afford this purchase with your recorded funds right now.', 'text-destructive'],
+    ['Your total balance covers this purchase, but you’d need to use ₹50.00 allocated to your savings goals.', 'text-amber-800'],
+    ['You can cover this purchase, but it would leave you with no available funds.', 'text-amber-800'],
+    ['Your currently available funds cover this purchase.', 'text-positive'],
+  ]
+  const rows = openings.map(([opening], index) => ({
+    ...message('assistant', index + 1), id: crypto.randomUUID(), turn: null,
+    content: opening + '\n\nPurchase price: ₹100.00\nAvailable now: ₹50.00',
+  }))
+  await mounted(async url => {
+    const path = new URL(url).pathname
+    if (path.endsWith('/messages')) return json({...page(rows), limit: 100})
+    if (path.endsWith(id)) return json({...conversation, last_sequence_no: rows.length})
+    return json(page([conversation]))
+  }, async current => {
+    await act(async () => current().select(id))
+    const conclusions = document.querySelectorAll('.chat-assistant strong')
+    assert.equal(conclusions.length, openings.length)
+    openings.forEach(([text, color], index) => {
+      assert.equal(conclusions[index].textContent, text)
+      assert.ok(conclusions[index].classList.contains(color))
+      assert.match(conclusions[index].parentElement.textContent, /Purchase price: ₹100.00/)
+    })
   })
 })

@@ -97,7 +97,7 @@ class World:
 def world():
     # Calls the unchanged PostgreSQL safety helper before engine creation.
     with isolated_schema() as connection:
-        command.upgrade(migration_config(connection), "9d4e7a2c6b10")
+        command.upgrade(migration_config(connection), "head")
         schema = connection.scalar(select(func.current_schema()))
         connection.commit()
         factory = sessionmaker(bind=connection.engine.execution_options(schema_translate_map={None: schema}),

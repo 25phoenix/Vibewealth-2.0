@@ -54,7 +54,7 @@ class AssistantTurn(Base):
         ),
         CheckConstraint("status IN ('pending', 'completed', 'failed', 'abandoned')", name="ck_assistant_turns_status"),
         CheckConstraint("attempt_no BETWEEN 1 AND 3", name="ck_assistant_turns_attempt"),
-        CheckConstraint("provider_kind IN ('ollama', 'llama_cpp', 'hosted', 'fake')", name="ck_assistant_turns_provider"),
+        CheckConstraint("provider_kind IN ('ollama', 'llama_cpp', 'hosted', 'fake', 'rules')", name="ck_assistant_turns_provider"),
         CheckConstraint("model_name ~ '[^[:space:]]'", name="ck_assistant_turns_model_nonblank"),
         CheckConstraint("contract_version = 1", name="ck_assistant_turns_contract_version"),
         CheckConstraint(

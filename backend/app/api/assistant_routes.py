@@ -223,9 +223,18 @@ async def submit_message(
     authenticated: AuthenticatedRequest = Depends(assistant_authenticated),
     database=Depends(get_assistant_database), executor=Depends(turns.get_test_executor),
 ):
-    _query(request)
+    local = request.query_params.multi_items() == [("mode", "rules")]
+    if not local:
+        _query(request)
     identifier = _conversation_id(conversation_id)
     key = parse_idempotency_header(request.scope["headers"])
+    if local:
+        _admit(request, authenticated, write=True)
+        result = await database.run(
+            lambda db: turns.answer_locally(db, authenticated, identifier, key, payload.content),
+            deadline=request.state.assistant_deadline,
+        )
+        return _turn_response(response, result)
     _admit(request, authenticated)  # Read/abuse budget; never generation quota for replay.
     return _turn_response(response, await turns.generate(
         database, authenticated, identifier, key=key, content=payload.content,

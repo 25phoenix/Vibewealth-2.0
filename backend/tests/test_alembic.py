@@ -58,8 +58,11 @@ def test_migration_chain_tracks_assistant_turn_revision() -> None:
     script_directory = ScriptDirectory.from_config(load_alembic_config())
 
     revisions = list(script_directory.walk_revisions())
-    assert len(revisions) == 5
+    assert len(revisions) == 6
     assert script_directory.get_heads() == [revisions[0].revision]
+    local = revisions.pop(0)
+    assert local.revision == "ab71ca8e1042"
+    assert local.down_revision == revisions[0].revision
     assert revisions[0].revision == "9d4e7a2c6b10"
     assert revisions[0].down_revision == "8c2d6f4a1b90"
     assert revisions[0].doc == "persist assistant turns and fenced attempt state"

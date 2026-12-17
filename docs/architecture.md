@@ -6,11 +6,10 @@
 VibeWealth has a React frontend and a separately implemented FastAPI backend.
 The frontend uses backend cookie authentication, reads real accounts and
 active categories, and connects transactions, budgets, savings goals, and
-dashboard summaries through authenticated APIs. The assistant continues to
-use a mock service. The backend provides PostgreSQL-backed
+dashboard summaries through authenticated APIs. Assistant uses authenticated, persistent conversations. The backend provides PostgreSQL-backed
 authentication, account reads/metadata updates, income/expense transaction
 operations, monthly budget CRUD and actual-spending calculations, and
-savings-goal allocation APIs. AI operations remain future work.
+savings-goal allocation APIs. Generative providers are disabled.
 
 ## 2. Frontend Architecture
 
@@ -48,10 +47,7 @@ Current implementation:
 - `src/index.css` owns semantic design tokens, including light/dark surfaces, brand, status, and chart colors. Components consume those tokens so a later Hallmark redesign can change presentation without changing finance logic.
 - Financial amounts use integer paise for calculations and are formatted only at the presentation boundary. The budget API preserves potentially unbounded spending totals and basis points as decimal strings; the frontend retains those strings and uses `BigInt`.
 
-Assistant interactions update in-memory sample state for the authenticated
-session only. A new session generation creates a fresh mock repository and
-assistant service, including on same-user relogin; logout unmounts the session
-subtree. Account, active-category, transaction, budget, savings-goal, and
+Logout unmounts the private session subtree. Account, active-category, transaction, budget, savings-goal, and
 dashboard state is session-scoped and comes from the backend. Potentially
 unbounded budget and dashboard aggregate strings are retained without numeric
 coercion and formatted with exact `BigInt` arithmetic. Finance mock state is
@@ -60,7 +56,7 @@ not persisted in browser storage. Preferences use local browser storage.
 ### Frontend finance API integration contract
 
 - **Ownership and isolation:** every financial record belongs to an authenticated user. FastAPI derives that user from the authenticated request; it must not trust a client-supplied owner ID. Every read, update, and delete is scoped to that user. The frontend's single mock repository is demo state, not a tenant boundary.
-- **Financial data access:** the UI calls service/repository interfaces. The mock repository and assistant service are newly created for each authentication session and discarded at logout; they are demo state, not a tenant boundary. Account/category, transaction, budget, and goal API services send authenticated requests through the shared client; the backend owns database access and authoritative financial calculations. Assistant requests will go through the backend, which loads only the authenticated user's relevant context and invokes controlled tools.
+- **Financial data access:** the UI calls service/repository interfaces. The mock repository and assistant service are newly created for each authentication session and discarded at logout; they are demo state, not a tenant boundary. Account/category, transaction, budget, and goal API services send authenticated requests through the shared client; the backend owns database access and authoritative financial calculations. The Assistant page calls the authenticated API directly through its conversation hook.
 - **Validation:** browser form validation improves usability but is never a security boundary. FastAPI validates request schemas, record ownership, category/month uniqueness, dates, and positive safe integer amounts in paise before persistence or calculation.
 - **Money and currency:** the initial product is INR-only. Stored amounts and limits are integer paise; currency formatting is presentation-only. Do not relabel paise as another currency without an explicit conversion and source-currency model.
 - **Transaction dates:** ordinary transactions represent completed activity and must have a valid date no later than the current `Asia/Kolkata` financial date. The UI sends date-only values without converting them through UTC or using device-local time. Scheduled transactions are a separate future feature and must not be represented as completed transactions.
@@ -70,7 +66,7 @@ not persisted in browser storage. Preferences use local browser storage.
 - **Budget frontend contract:** aggregate spending, remaining amount, and basis-point values are retained as decimal strings to preserve exact values beyond JavaScript's safe-integer range. The frontend uses `BigInt` for exact operations. Budget lists are filtered by month and are not paginated; goal and ledger lists use offset/limit pagination.
 - **Dashboard summary:** `GET /api/dashboard/summary` returns a server-selected `Asia/Kolkata` financial date and month interval, account totals, monthly cash flow, current-month budgets, a paginated goal subset with total count, and the four most recent transactions. It is authenticated and tenant-scoped. Potentially unbounded paise aggregates and budget basis points are decimal strings; individual transaction amounts and goal totals/targets remain safe JSON integers. The UI refreshes the summary after successful transaction, budget, or goal mutations and does not use mock data when the request fails.
 - **Async frontend contracts:** `FinanceRepository.load` and all repository mutations return Promises. The repository may expose a synchronous cached snapshot and subscription for React rendering, while network operations remain asynchronous. The provider receives a repository implementation by interface. `AssistantService.reply` also returns a Promise and is injected separately. Implementations surface loading and operation failures to the UI.
-- **Remaining mock-backed surfaces:** assistant responses and profile edits use mock/local behavior. Assistant integration should use authenticated services and preserve server errors; financial validation and calculations remain authoritative on the backend.
+- **Remaining mock-backed surfaces:** profile edits use local behavior. Financial validation and calculations remain authoritative on the backend.
 
 Suggested frontend structure:
 
@@ -151,33 +147,24 @@ at JavaScript's safe-integer limit. Contributions may currently exceed a goal's
 target; in that case `remaining_target_paise` is negative, pending a product
 decision on target caps.
 
-## 5. AI Architecture (Planned)
+## 5. Rule-based financial assistant
 
-The AI assistant will use Google Gemini.
+The React conversation hook sends authenticated, CSRF-protected messages with
+`?mode=rules`. FastAPI reserves and completes the turn in a single repeatable-read
+transaction. The legacy provider path stays disabled. Local rules supersede the
+Phase 9 generative roadmap.
 
-The assistant will interact with controlled backend tools rather than directly accessing the database.
+`rule_query.py` matches intents and owner-specific names. `rule_dates.py` resolves
+India-local dates. `rule_answers.py` uses owner-filtered SQL and shared balance,
+budget and allocation statements. Chat can only write conversation data.
 
-Potential tools:
+## 6. Conversation context
 
-- get_monthly_summary
-- get_category_spending
-- get_recent_transactions
-- get_budget_status
-- get_savings_goals
-- calculate_goal_projection
-
-Financial calculations must be performed by backend code.
-
-## 6. Context Management (Planned)
-
-The assistant will use four context layers:
-
-1. User profile and preferences.
-2. Current financial information.
-3. Relevant conversation history.
-4. Long-term user memories and goals.
-
-Only relevant context should be included in each AI request.
+The last four completed local user questions in the same conversation are
+parsed again to recover filters and goals. Relative dates use the new turn's
+financial date. No extra context store is required. The default reporting period
+is month to date. Transaction lookup defaults to all recorded history, and
+“last N months” means completed calendar months.
 
 ## 7. Frontend Integration Strategy
 
@@ -210,8 +197,7 @@ This will allow mock services to be replaced with real API services later.
 The frontend connects to the authenticated API for registration, login,
 session restoration, CSRF tokens, and logout. Settings consumes authenticated
 account and active-category reads. Transactions, budgets, savings goals, and
-dashboard summaries use the authenticated backend; assistant responses remain
-mock-backed. The backend rate-limit state is
+dashboard summaries use the authenticated backend; assistant responses use the same authenticated backend. The backend rate-limit state is
 process-local and requires a single process/replica until a shared store is
 introduced.
 

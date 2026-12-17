@@ -6,7 +6,7 @@ categories, transactions, budgets, savings goals and entries, assistant
 conversations and messages, and authentication sessions. It provides health
 endpoints and cookie-based registration, login, current-user, CSRF-token, and
 logout endpoints. Authentication uses Argon2id password hashes and
-PostgreSQL-backed opaque sessions. Transaction editing/import APIs remain unimplemented; live AI provider activation remains gated. Persistent assistant conversation and turn APIs, bounded reporting, grounding and a disabled local transport are implemented; see ../docs/phase-9-implementation-status.md. The
+PostgreSQL-backed opaque sessions. Transaction editing/import APIs remain unimplemented; generative providers remain disabled. POST to the conversation messages endpoint with `?mode=rules` uses the local financial assistant. The
 authenticated dashboard summary combines current account, monthly cash-flow,
 budget, goal, and recent-transaction data in one read-only endpoint.
 Schema changes are managed explicitly with Alembic.
@@ -366,6 +366,13 @@ deferred.
 python -m pytest
 ```
 
+To reproduce the assistant evaluation, set the test URL as described below and
+run `RUN_POSTGRES_INTEGRATION=1 python -m pytest -qs tests/test_rules.py`.
+The fixture uses a fixed financial date and a private schema. Each line in
+`tests/rule_questions.txt` specifies an intent, selected entity checks, required
+answer fragments (prefix exclusions with `!`), and the dialogue. The end-to-end
+score checks all three at the Python service boundary.
+
 Without `POSTGRES_TEST_DATABASE_URL`, PostgreSQL-specific tests skip and the
 unit/SQLite suite runs without PostgreSQL. To enable PostgreSQL integration,
 configure a **dedicated local test database**, separate from the application
@@ -378,7 +385,8 @@ cleanup is destructive to that temporary schema; never use the development,
 production, or any database containing data to preserve. Example shape only:
 
 ```sh
-export POSTGRES_TEST_DATABASE_URL='postgresql+psycopg://test_user:test_password@localhost:5432/vibewealth_test'
+export RUN_POSTGRES_INTEGRATION=1
+export POSTGRES_TEST_DATABASE_URL='postgresql+psycopg://vibewealth_app:test_password@localhost:5432/vibewealth_test'
 python -m pytest -v tests/test_models_postgres.py
 ```
 
@@ -447,11 +455,10 @@ database whose schema is not intended to be migrated.
 The checked-in Alembic source graph in `backend/alembic/versions/` is:
 
 ```text
-4da570f34c63 -> e7a30067c81c -> 6b9c2f1d4a80 -> 8c2d6f4a1b90 -> 9d4e7a2c6b10
+4da570f34c63 -> e7a30067c81c -> 6b9c2f1d4a80 -> 8c2d6f4a1b90 -> 9d4e7a2c6b10 -> ab71ca8e1042
 ```
 
-Its single current **source head** is `9d4e7a2c6b10` (`persist assistant turns
-and fenced attempt state`), whose parent is `8c2d6f4a1b90`. The graph includes
+Its single current **source head** is `ab71ca8e1042` (`allow local rule-based assistant turns`), whose parent is `9d4e7a2c6b10`. The graph includes
 the initial schema, authentication sessions, goal description/history-index
 changes, transaction creation idempotency fields, and assistant turn persistence.
 

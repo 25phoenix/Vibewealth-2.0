@@ -100,7 +100,8 @@ def test_turn_check_contract_excludes_derived_failures_and_migration_has_verifie
     ddl = str(CreateTable(TABLE).compile(dialect=postgresql.dialect()))
     assert "DEFERRABLE INITIALLY DEFERRED" in ddl
     scripts = ScriptDirectory.from_config(Config(str(BACKEND / "alembic.ini")))
-    assert scripts.get_heads() == [REVISION]
+    assert scripts.get_heads() == ["ab71ca8e1042"]
+    assert scripts.get_revision("ab71ca8e1042").down_revision == REVISION
     assert scripts.get_revision(REVISION).down_revision == PARENT
 
 

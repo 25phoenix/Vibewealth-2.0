@@ -1,10 +1,4 @@
-"""C4 durable turn lifecycle. No financial context or production executor.
-
-Only an explicit FastAPI test dependency override can supply the test executor.
-The executor receives immutable operation identity, never a DB/session or tools,
-and returns an enum outcome, never prose or financial claims. Real orchestration
-and grounded rendering remain separate, later phases.
-"""
+"""Durable conversation turns for local rules and the disabled provider path."""
 
 from dataclasses import dataclass
 from datetime import timedelta
@@ -295,7 +289,7 @@ def _admission_state(db, authenticated, conversation_id, *, key=None, fingerprin
     return None, None
 
 
-def _new_turn(db, authenticated, conversation_id, key, fingerprint, content, identity):
+def _new_turn(db, authenticated, conversation_id, key, fingerprint, content, identity=None):
     user_id = authenticated.current_user.user_id
     count = db.scalar(select(func.count()).select_from(AssistantTurn).where(
         AssistantTurn.user_id == user_id, AssistantTurn.conversation_id == conversation_id,
@@ -318,7 +312,8 @@ def _new_turn(db, authenticated, conversation_id, key, fingerprint, content, ide
         request_fingerprint=fingerprint, user_sequence_no=sequence, assistant_sequence_no=None,
         status="pending", attempt_no=1, created_at=started, attempt_started_at=started,
         lease_expires_at=started + timedelta(seconds=LEASE_SECONDS),
-        provider_kind=identity.kind.value, model_name=identity.model, contract_version=1,
+        provider_kind=identity.kind.value if identity else "rules",
+        model_name=identity.model if identity else "local-rules-v1", contract_version=1,
     )
     db.add(turn)
     db.flush()
@@ -659,3 +654,31 @@ async def generate(database, authenticated, conversation_id, *, admission, execu
     if failure is not None:
         raise failure
     return result
+
+
+def answer_locally(db, authenticated, conversation_id, key, content):
+    """Reserve and complete atomically. A failed query rolls back both messages."""
+    from app.services.rule_answers import answer
+
+    db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+    reauthenticate(db, authenticated)
+    fingerprint = submission_fingerprint(conversation_id, content)
+    existing, _ = _admission_state(db, authenticated, conversation_id, key=key, fingerprint=fingerprint)
+    if existing:
+        db.commit()
+        return existing, replay_http_status(existing)
+    turn = _new_turn(db, authenticated, conversation_id, key, fingerprint, content)
+    turn.context_as_of = now(db)
+    turn.financial_date = turn.context_as_of.astimezone(ZoneInfo("Asia/Kolkata")).date()
+    history = db.scalars(select(AssistantMessage.content).join(AssistantTurn, (
+        (AssistantTurn.conversation_id == AssistantMessage.conversation_id)
+        & (AssistantTurn.user_sequence_no == AssistantMessage.sequence_no)
+        & (AssistantTurn.user_id == AssistantMessage.user_id)
+    )).where(
+        AssistantTurn.user_id == turn.user_id, AssistantTurn.conversation_id == conversation_id,
+        AssistantTurn.status == "completed", AssistantTurn.provider_kind == "rules",
+    ).order_by(AssistantMessage.sequence_no.desc()).limit(4)).all()
+    reply = answer(db, turn.user_id, turn.financial_date, content, reversed(history))
+    attempt = ExecutionAttempt(turn.user_id, conversation_id, turn.id, 1)
+    outcome = GroundedAnswer(reply, turn.context_as_of, turn.financial_date)
+    return complete(db, authenticated, attempt, outcome), 201

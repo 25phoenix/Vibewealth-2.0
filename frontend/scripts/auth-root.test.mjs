@@ -66,7 +66,7 @@ test('actual App root carries backend Abc identity across all identity surfaces'
     assert.ok(sidebar.textContent.includes('Abc'))
     assert.ok(sidebar.textContent.includes(backendUser.email))
     assert.match(dom.window.document.body.textContent, /Good to see you, Abc/)
-    for (const destination of ['Settings', 'AI Assistant', 'Dashboard']) {
+    for (const destination of ['Settings', 'Assistant', 'Dashboard']) {
       const button = [...dom.window.document.querySelectorAll('button')].find((item) => item.textContent === destination)
       assert.ok(button, `Missing ${destination} navigation`)
       await act(async () => button.click())
@@ -74,7 +74,11 @@ test('actual App root carries backend Abc identity across all identity surfaces'
         assert.equal(dom.window.document.getElementById('profile-name').value, 'Abc')
         assert.equal(dom.window.document.getElementById('profile-email').value, backendUser.email)
       }
-      if (destination === 'AI Assistant') assert.match(dom.window.document.body.textContent, /Hi Abc/)
+      if (destination === 'Assistant') {
+        assert.match(dom.window.document.body.textContent, /Hi Abc/)
+        assert.match(dom.window.document.body.textContent, /rule-based financial assistant/)
+        assert.ok(dom.window.document.getElementById('assistant-message'))
+      }
       assert.doesNotMatch(dom.window.document.body.textContent, /Alex Morgan|alex\.?morgan@example\.com/)
     }
     assert.equal(calls.filter(({ path }) => path === '/api/auth/me').length, 1)
