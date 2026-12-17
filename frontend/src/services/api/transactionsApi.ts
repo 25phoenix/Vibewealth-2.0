@@ -29,6 +29,14 @@ export class TransactionsApi {
     })
   }
 
+  update(id: string, body: TransactionCreateInput) {
+    return this.client.request(`/api/transactions/${encodeURIComponent(id)}`, { method: "PATCH", body, parseResponse: parseTransactionDto })
+  }
+
+  remove(id: string) {
+    return this.client.request(`/api/transactions/${encodeURIComponent(id)}`, { method: "DELETE" })
+  }
+
   create(input: TransactionCreateInput, idempotencyKey: string): Promise<TransactionDto> {
     return this.client.request('/api/transactions', {
       method: 'POST',

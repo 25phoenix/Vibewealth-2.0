@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { TransactionsContext } from "./transactionsContext"
+import { useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError, ApiNetworkError } from '@/services/api/apiClient'
 import { budgetsApi } from '@/services/api/budgetsApi'
 import type { BudgetCreateInput, BudgetDto, BudgetUpdateInput } from '@/types/api'
@@ -14,6 +15,7 @@ interface BudgetService {
 interface Props { children: ReactNode; sessionGeneration: number; onUnauthorized: () => Promise<void>; service?: BudgetService }
 function message(error: unknown) { return error instanceof ApiError || error instanceof ApiNetworkError ? error.message : 'Could not load budgets. Please try again.' }
 function BudgetSession({ children, onUnauthorized, service = budgetsApi }: Omit<Props, 'sessionGeneration'>) {
+  const transactions = useContext(TransactionsContext)?.mutationRevision ?? 0
   const [monthStart, setMonthStart] = useState(() => getIndiaMonthStart())
   const [state, setState] = useState<BudgetState>({ status: 'loading', data: [], error: null })
   const [mutationError, setMutationError] = useState<string | null>(null)
@@ -61,9 +63,9 @@ function BudgetSession({ children, onUnauthorized, service = budgetsApi }: Omit<
   }, [])
   useEffect(() => {
     active.current = true
-    void load(monthStart)
+    void load(monthStart, transactions > 0)
     return () => { active.current = false; generation.current += 1 }
-  }, [load, monthStart, reload])
+  }, [load, monthStart, reload, transactions])
   const changeMonth = useCallback((month: string) => {
     const normalizedMonthStart = /^\d{4}-\d{2}$/.test(month) ? getMonthStartDateKey(month) : getMonthStartDateKey(month.slice(0, 7))
     setState({ status: 'loading', data: [], error: null })

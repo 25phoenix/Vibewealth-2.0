@@ -46,7 +46,7 @@ def test_exact_snapshot_statement_precedes_all_financial_reads_and_excludes_conc
     def read_after_concurrent_commit(db,**kwargs):
         with world.factory() as other:
             other.add(Transaction(user_id=world.first.id,account_id=account,category_id=None,
-                transaction_type='expense',amount_paise=100,transaction_date=day))
+                description='Test expense',transaction_type='expense',amount_paise=100,transaction_date=day))
             other.commit()
         return read(db,**kwargs)
     monkeypatch.setattr(assistant_context,'read_finances',read_after_concurrent_commit)
@@ -86,11 +86,11 @@ def test_report_preserves_archived_uncategorized_deleted_budget_and_allocation_r
         goal=SavingsGoal(user_id=world.first.id,name='Overfunded goal',description='PRIVATE',target_paise=50)
         db.add_all([active,old,category,goal]);db.flush()
         db.add_all([
-            Transaction(user_id=world.first.id,account_id=active.id,category_id=None,transaction_type='expense',amount_paise=200,transaction_date=date(2026,3,1)),
-            Transaction(user_id=world.first.id,account_id=active.id,category_id=category.id,transaction_type='expense',amount_paise=300,transaction_date=day),
-            Transaction(user_id=world.first.id,account_id=old.id,category_id=None,transaction_type='expense',amount_paise=400,transaction_date=day),
-            Transaction(user_id=world.first.id,account_id=active.id,category_id=None,transaction_type='expense',amount_paise=500,transaction_date=date(2026,3,31)),
-            Transaction(user_id=world.first.id,account_id=active.id,category_id=None,transaction_type='expense',amount_paise=999,transaction_date=day,deleted_at=archived),
+            Transaction(user_id=world.first.id,account_id=active.id,category_id=None,description='Test expense',transaction_type='expense',amount_paise=200,transaction_date=date(2026,3,1)),
+            Transaction(user_id=world.first.id,account_id=active.id,category_id=category.id,description='Test expense',transaction_type='expense',amount_paise=300,transaction_date=day),
+            Transaction(user_id=world.first.id,account_id=old.id,category_id=None,description='Test expense',transaction_type='expense',amount_paise=400,transaction_date=day),
+            Transaction(user_id=world.first.id,account_id=active.id,category_id=None,description='Test expense',transaction_type='expense',amount_paise=500,transaction_date=date(2026,3,31)),
+            Transaction(user_id=world.first.id,account_id=active.id,category_id=None,description='Test expense',transaction_type='expense',amount_paise=999,transaction_date=day,deleted_at=archived),
             Budget(user_id=world.first.id,category_id=None,month_start=day.replace(day=1),limit_paise=100),
             GoalEntry(user_id=world.first.id,goal_id=goal.id,account_id=active.id,entry_type='contribution',amount_paise=100,effective_date=day),
             GoalEntry(user_id=world.first.id,goal_id=goal.id,account_id=active.id,entry_type='withdrawal',amount_paise=20,effective_date=day),
@@ -149,7 +149,7 @@ def test_worker_timeout_setup_does_not_establish_an_earlier_reporting_snapshot(w
     def concurrent(db,**kwargs):
         with world.factory() as other:
             other.add(Transaction(user_id=world.first.id,account_id=account,category_id=None,
-                transaction_type='expense',amount_paise=123,transaction_date=day))
+                description='Test expense',transaction_type='expense',amount_paise=123,transaction_date=day))
             other.commit()
         return read(db,**kwargs)
     monkeypatch.setattr(assistant_context,'read_finances',concurrent)
@@ -171,7 +171,7 @@ def test_large_population_keeps_complete_totals_and_bounded_detail_queries(world
             category=Category(user_id=world.first.id,name=f'Expense {i}',transaction_type='expense');db.add(category);db.flush()
             db.add(Budget(user_id=world.first.id,category_id=category.id,month_start=day.replace(day=1),limit_paise=1000))
             db.add(Transaction(user_id=world.first.id,account_id=account,category_id=category.id,
-                transaction_type='expense',amount_paise=i+1,transaction_date=day))
+                description='Test expense',transaction_type='expense',amount_paise=i+1,transaction_date=day))
         db.commit()
     with world.factory() as db:
         report=read_finances(db,user_id=world.first.id,as_of=day)

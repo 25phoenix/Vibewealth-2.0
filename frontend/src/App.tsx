@@ -1,3 +1,4 @@
+import { authenticatedFirstName } from "@/lib/authIdentity"
 import { lazy, Suspense, useState, type CSSProperties } from 'react'
 import { Header } from '@/components/layout/Header'
 import { AppSidebar } from '@/components/layout/Sidebar'
@@ -14,11 +15,8 @@ import { SavingsGoalsProvider } from '@/hooks/SavingsGoalsProvider'
 import { DashboardProvider } from '@/hooks/DashboardProvider'
 import { AuthProvider } from '@/hooks/AuthProvider'
 import { useAuth } from '@/hooks/authContext'
-import { useFinance } from '@/hooks/useFinance'
-import { useAssistantConversation } from '@/hooks/useAssistantConversation'
 import { AuthPage } from '@/pages/AuthPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
-import { getMockFinanceSessionServices } from '@/services/mockFinanceSession'
 import type { AuthSessionIdentity } from '@/types/auth'
 import './App.css'
 
@@ -26,7 +24,6 @@ const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((module) =
 const TransactionsPage = lazy(() => import('@/pages/TransactionsPage').then((module) => ({ default: module.TransactionsPage })))
 const BudgetsPage = lazy(() => import('@/pages/BudgetsPage').then((module) => ({ default: module.BudgetsPage })))
 const SavingsGoalsPage = lazy(() => import('@/pages/SavingsGoalsPage').then((module) => ({ default: module.SavingsGoalsPage })))
-const AssistantPage = lazy(() => import('@/pages/AssistantPage').then((module) => ({ default: module.AssistantPage })))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 
 function PageLoadingFallback() {
@@ -36,12 +33,7 @@ function PageLoadingFallback() {
 function AppFrame() {
   const [activeItem, setActiveItem] = useState<NavigationItem>(navigationItems[0])
   const { setOpenMobile } = useSidebar()
-  const assistant = useAssistantConversation(activeItem.label === 'AI Assistant')
   const auth = useAuth()
-  const { isLoading, loadError, retryLoad } = useFinance()
-
-  if (isLoading) return <div className="page-content" role="status" aria-live="polite">Loading VibeWealth…</div>
-  if (loadError) return <div className="page-content grid justify-items-start gap-3"><p role="alert">Could not load your financial data: {loadError}</p><Button onClick={() => void retryLoad()}>Try again</Button></div>
 
   const handleNavigate = (item: NavigationItem) => {
     setActiveItem(item)
@@ -67,7 +59,7 @@ function AppFrame() {
         />
         <div className="mx-4 mt-3 rounded-xl border border-primary/15 bg-secondary px-3 py-2 text-xs leading-relaxed text-secondary-foreground sm:mx-6">
           <p role="status" aria-live="polite">
-            Signed in as {auth.user?.email}. Accounts, active categories, transactions, budgets, savings goals, and dashboard summaries are connected to this account. Assistant conversations are persistent; generation requires an explicitly approved provider.
+            Signed in as {auth.user?.email}. Accounts, active categories, transactions, budgets, savings goals, and dashboard summaries are connected to this account. Assistant conversations are persistent; generation is unavailable.
           </p>
           {auth.authError && <p role="alert" className="mt-1 text-destructive">{auth.authError}</p>}
         </div>
@@ -77,7 +69,7 @@ function AppFrame() {
             {activeItem.label === 'Transactions' && <TransactionsPage />}
             {activeItem.label === 'Budgets' && <BudgetsPage />}
             {activeItem.label === 'Savings Goals' && <SavingsGoalsPage />}
-            {activeItem.label === 'AI Assistant' && <AssistantPage messages={assistant.messages} isTyping={assistant.isTyping} onSend={assistant.sendMessage} onClear={assistant.clearConversation} controller={assistant} />}
+            {activeItem.label === "AI Assistant" && <div className="page-content"><h1 className="text-xl font-semibold">AI Assistant</h1><p className="mt-3 text-muted-foreground">Hi {authenticatedFirstName(auth.user)}. Generation is unavailable in this release. Your saved conversations are preserved.</p></div>}
             {activeItem.label === 'Settings' && <SettingsPage />}
             {!['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'AI Assistant', 'Settings'].includes(activeItem.label)
               && <PlaceholderPage item={activeItem} onBack={() => handleNavigate(navigationItems[0])} />}
@@ -139,13 +131,12 @@ export function SessionGate() {
 }
 
 function AuthenticatedFinanceSession({ sessionIdentity, userId }: { sessionIdentity: AuthSessionIdentity; userId: string }) {
-  const services = getMockFinanceSessionServices(sessionIdentity)
   const auth = useAuth()
 
   return (
     <AccountCategoryProvider sessionIdentity={sessionIdentity} onUnauthorized={auth.logout}>
       <TransactionsProvider userId={userId} sessionGeneration={sessionIdentity.generation} onUnauthorized={auth.logout}>
-        <FinanceProvider repository={services.repository} assistantService={services.assistantService}>
+        <FinanceProvider>
           <BudgetsProvider sessionGeneration={sessionIdentity.generation} onUnauthorized={auth.logout}>
           <SavingsGoalsProvider sessionGeneration={sessionIdentity.generation} onUnauthorized={auth.logout}>
           <DashboardProvider sessionGeneration={sessionIdentity.generation} onUnauthorized={auth.logout}>

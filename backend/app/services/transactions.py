@@ -402,3 +402,56 @@ def _validate_daily_balance_range(
         raise InvalidTransactionError(
             "Transaction would place a daily account balance outside the safe integer range"
         )
+
+
+def change_transaction(db: Session, *, user_id: UUID, transaction_id: UUID,
+                       replacement: dict | None) -> TransactionRecord:
+    """Replace or soft-delete a row while preserving its original create key."""
+    row = db.scalar(select(Transaction).where(
+        Transaction.user_id == user_id, Transaction.id == transaction_id,
+        Transaction.deleted_at.is_(None),
+    ).with_for_update())
+    if row is None:
+        raise TransactionNotFoundError
+
+    ids = {row.account_id}
+    if replacement:
+        ids.add(replacement["account_id"])
+    accounts = list(db.scalars(select(Account).where(
+        Account.user_id == user_id, Account.id.in_(ids), Account.archived_at.is_(None),
+    ).order_by(Account.id).with_for_update()))
+    if len(accounts) != len(ids):
+        raise AccountNotFoundError
+
+    today = financial_today()
+    earliest = row.transaction_date
+    category_name = None
+    if replacement is None:
+        row.deleted_at = func.now()
+    else:
+        _validate_transaction_values(**{key: replacement[key] for key in (
+            "transaction_type", "amount_paise", "description", "transaction_date"
+        )})
+        target = next(a for a in accounts if a.id == replacement["account_id"])
+        if replacement["transaction_date"] < target.opening_balance_as_of:
+            raise InvalidTransactionError("Transaction date cannot precede account opening")
+        category_name = db.scalar(select(Category.name).where(
+            Category.user_id == user_id, Category.id == replacement["category_id"],
+            Category.transaction_type == replacement["transaction_type"],
+            Category.archived_at.is_(None),
+        ).with_for_update(read=True))
+        if category_name is None:
+            raise InvalidTransactionError("Choose an active category matching the type")
+        earliest = min(earliest, replacement["transaction_date"])
+        for key, value in replacement.items():
+            setattr(row, key, value)
+
+    db.flush()
+    for account in accounts:
+        snapshot = get_account_balance(db, user_id=user_id, account_id=account.id, as_of=today)
+        if snapshot.available_to_spend_paise < 0:
+            raise InvalidTransactionError("This change would spend unavailable or allocated funds")
+        _validate_daily_balance_range(db, account=account, transaction_date=earliest,
+                                      balance_delta=0, as_of=today)
+    db.refresh(row)
+    return TransactionRecord(row, category_name)

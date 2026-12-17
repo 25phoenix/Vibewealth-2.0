@@ -50,3 +50,10 @@ class AccountBalanceResponse(BaseModel):
     goal_allocated_paise: int
     available_to_spend_paise: int
     as_of: date
+
+
+class AccountCreateRequest(AccountUpdateRequest):
+    name: str = Field(min_length=1, max_length=100)
+    account_type: AccountType
+    opening_balance_paise: int = Field(default=0, strict=True, ge=0, le=MAX_SAFE_PAISE)
+    opening_balance_as_of: date

@@ -120,6 +120,8 @@ reachable. Current endpoints are:
 | `GET` | `/api/auth/me` | Returns the authenticated user projection |
 | `GET` | `/api/auth/csrf` | Returns a session-bound CSRF token |
 | `POST` | `/api/auth/logout` | Revokes the current session and clears its cookie |
+| `POST` | `/api/accounts` | Creates a cash, wallet or bank account |
+| `DELETE` | `/api/accounts/{account_id}` | Archives an unused non-default account |
 | `GET` | `/api/accounts` | Lists the user's active accounts and current balances |
 | `GET` | `/api/dashboard/summary` | Returns authenticated current-month account, cash-flow, budget, goal, and recent-transaction summaries |
 | `GET` | `/api/accounts/{account_id}` | Retrieves one owned account and its current balance |
@@ -127,6 +129,8 @@ reachable. Current endpoints are:
 | `PATCH` | `/api/accounts/{account_id}` | Updates account name/type and, before the first transaction, opening balance/date |
 | `GET` | `/api/categories` | Lists the authenticated user's active categories for selection |
 | `POST` | `/api/transactions` | Creates an income or expense transaction; requires CSRF and an `Idempotency-Key` header |
+| `PATCH` | `/api/transactions/{transaction_id}` | Replaces all editable fields using the creation payload |
+| `DELETE` | `/api/transactions/{transaction_id}` | Soft-deletes an entry and retains its creation key |
 | `GET` | `/api/transactions` | Lists live transactions with filters and pagination |
 | `GET` | `/api/transactions/{transaction_id}` | Retrieves one owned live transaction |
 | `GET` | `/api/transactions/operations/{idempotency_key}` | Resolves the authenticated user's completed transaction-create operation |
@@ -146,11 +150,9 @@ reachable. Current endpoints are:
 
 Account and transaction reads require a valid session. Category reads also
 require a valid session; category listing excludes archived categories and
-other users' categories. Account updates and transaction creation also require
-the trusted Origin and session-bound CSRF header. Account creation/deletion
-and transaction editing/deletion endpoints are not exposed. Registration
-remains the only account-creation path and
-creates one default cash, bank, or wallet account with a zero opening balance.
+other users' categories. All account and transaction writes require a trusted Origin and session-bound CSRF header.
+Registration creates one default account with a zero opening balance.
+Accounts with transaction or goal entry history cannot be archived.
 
 Every transaction create request must include a cryptographically random
 `Idempotency-Key` generated for that logical submission. The key is scoped to

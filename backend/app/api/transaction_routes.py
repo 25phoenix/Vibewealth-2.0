@@ -25,6 +25,7 @@ from app.services.transactions import (
     TransactionPage,
     TransactionRecord,
     create_transaction,
+    change_transaction,
     get_idempotent_transaction,
     get_transaction,
     list_transactions,
@@ -275,3 +276,34 @@ def post_transaction(
     return _transaction_response(record)
 
 
+
+
+def _change(db, authenticated, transaction_id, payload):
+    try:
+        record = change_transaction(
+            db, user_id=authenticated.current_user.user_id, transaction_id=transaction_id,
+            replacement=payload.model_dump() if payload else None,
+        )
+        _commit(db)
+        return record
+    except (TransactionNotFoundError, AccountNotFoundError):
+        raise _rollback_error(db, code=404, message="Transaction or account not found") from None
+    except InvalidTransactionError as error:
+        raise _rollback_error(db, code=422, message=str(error)) from None
+
+
+@router.patch("/{transaction_id}", dependencies=[Depends(require_csrf)])
+def edit_transaction(transaction_id: UUID, payload: TransactionCreateRequest,
+                     response: Response,
+                     authenticated: AuthenticatedRequest = Depends(get_authenticated_request),
+                     db: Session = Depends(get_db)) -> TransactionResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return _transaction_response(_change(db, authenticated, transaction_id, payload))
+
+
+@router.delete("/{transaction_id}", dependencies=[Depends(require_csrf)], status_code=204)
+def delete_transaction(transaction_id: UUID,
+                       authenticated: AuthenticatedRequest = Depends(get_authenticated_request),
+                       db: Session = Depends(get_db)) -> Response:
+    _change(db, authenticated, transaction_id, None)
+    return Response(status_code=204)

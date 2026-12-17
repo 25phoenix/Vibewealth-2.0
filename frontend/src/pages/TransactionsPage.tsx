@@ -1,3 +1,4 @@
+import { transactionsApi } from '@/services/api/transactionsApi'
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, ReceiptText, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,7 @@ import { useFinance } from '@/hooks/useFinance'
 import { useNotice } from '@/hooks/useNotice'
 import { useTransactions } from '@/hooks/transactionsContext'
 import { formatCurrency, formatDate } from '@/lib/format'
-import type { TransactionCreateInput } from '@/types/api'
+import type { TransactionCreateInput, TransactionDto } from '@/types/api'
 
 const PAGE_SIZE = 50
 
@@ -33,9 +34,11 @@ export function TransactionsPage() {
     retryOperationResolution,
     acknowledgeRecovery,
     reconcileInvalidOperation,
-    createTransaction,
+    createTransaction, refreshFinancialData,
   } = useTransactions()
   const { notice, showNotice } = useNotice()
+  const [editing, setEditing] = useState<TransactionDto>()
+  const [busy, setBusy] = useState(false)
   const [search, setSearch] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -62,9 +65,27 @@ export function TransactionsPage() {
     && ['ready', 'not-found', 'recovered'].includes(recovery.status)
 
   const handleSave = async (input: TransactionCreateInput, idempotencyKey: string) => {
-    await createTransaction(input, idempotencyKey)
+    if (editing) {
+      setBusy(true)
+      try {
+        await transactionsApi.update(editing.id, input)
+        refreshFinancialData()
+      } finally { setBusy(false) }
+    } else await createTransaction(input, idempotencyKey)
     setDialogOpen(false)
     showNotice('Transaction saved to your account. The transaction list and account balance are refreshing.')
+  }
+
+  const remove = async (item: TransactionDto) => {
+    if (!window.confirm('Delete “' + item.description + '”? This changes your balance.')) return
+    setBusy(true)
+    try {
+      await transactionsApi.remove(item.id)
+      refreshFinancialData()
+      showNotice('Transaction deleted.')
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Check history before retrying.')
+    } finally { setBusy(false) }
   }
 
   const clearFilters = () => {
@@ -73,6 +94,7 @@ export function TransactionsPage() {
   }
 
   const openCreateDialog = () => {
+    setEditing(undefined)
     acknowledgeRecovery()
     setDialogOpen(true)
   }
@@ -179,7 +201,12 @@ export function TransactionsPage() {
                   const accountName = accounts.data.find((item) => item.id === transaction.account_id)?.name ?? 'Archived or unavailable account'
                   return (
                     <li className="transaction-table-row" key={transaction.id} role="row">
-                      <div className="transaction-description" role="cell"><strong>{transaction.description}</strong>{transaction.notes && <small>{transaction.notes}</small>}</div>
+                      <div className="transaction-description" role="cell"><strong>{transaction.description}</strong>{transaction.notes && <small>{transaction.notes}</small>}
+                        <div className="flex gap-3 text-xs">
+                          <button className="text-primary" disabled={!canStartTransaction || busy || isCreating} onClick={() => { acknowledgeRecovery(); setEditing(transaction); setDialogOpen(true) }}>Edit</button>
+                          <button className="text-destructive" disabled={busy || isCreating} onClick={() => void remove(transaction)}>Delete</button>
+                        </div>
+                      </div>
                       <span className="table-category" role="cell">{accountName}</span>
                       <span className="table-category" role="cell">{transaction.category_name ?? 'Uncategorized'}</span>
                       <time dateTime={transaction.transaction_date} className="table-date" role="cell">{formatDate(transaction.transaction_date)}</time>
@@ -203,7 +230,8 @@ export function TransactionsPage() {
         open={dialogOpen && recovery.status !== 'recovered'}
         onOpenChange={setDialogOpen}
         onSave={handleSave}
-        isSaving={isCreating}
+        initial={editing}
+        isSaving={isCreating || busy}
         recoveryOperationKey={pendingOperationKey}
       />
     </div>

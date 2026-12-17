@@ -359,6 +359,12 @@ function TransactionsSession({
     query,
     isCreating,
     mutationRevision,
+    refreshFinancialData: () => {
+      setMutationRevision(value => value + 1)
+      invalidateListRequests()
+      setReloadVersion(value => value + 1)
+      void retryAccounts().catch(() => {})
+    },
     recovery,
     pendingOperationKey,
     setFilters,
@@ -369,7 +375,7 @@ function TransactionsSession({
     acknowledgeRecovery,
     reconcileInvalidOperation,
     createTransaction,
-  }), [list, query, isCreating, mutationRevision, recovery, pendingOperationKey, setFilters, setOffset, resetFilters, retryList, retryOperationResolution, acknowledgeRecovery, reconcileInvalidOperation, createTransaction])
+  }), [invalidateListRequests, retryAccounts, list, query, isCreating, mutationRevision, recovery, pendingOperationKey, setFilters, setOffset, resetFilters, retryList, retryOperationResolution, acknowledgeRecovery, reconcileInvalidOperation, createTransaction])
 
   return <TransactionsContext.Provider value={value}>{children}</TransactionsContext.Provider>
 }

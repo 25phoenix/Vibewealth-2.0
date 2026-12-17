@@ -12,43 +12,45 @@ import { createTransactionOperationKey } from '@/services/api/transactionsApi'
 import { PendingOperationStorageError } from '@/services/api/pendingTransactionOperation'
 import { getTodayDateKey, isValidDateKey } from '@/lib/format'
 import { parseAmountToPaise } from '@/lib/money'
-import type { TransactionCreateInput, ApiTransactionType } from '@/types/api'
+import type { TransactionDto, TransactionCreateInput, ApiTransactionType } from '@/types/api'
 
 interface TransactionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSave: (input: TransactionCreateInput, idempotencyKey: string) => Promise<void>
   isSaving?: boolean
+  initial?: TransactionDto
   recoveryOperationKey?: string | null
 }
 
-export function TransactionDialog({ open, onOpenChange, onSave, isSaving = false, recoveryOperationKey = null }: TransactionDialogProps) {
+export function TransactionDialog({ initial, open, onOpenChange, onSave, isSaving = false, recoveryOperationKey = null }: TransactionDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        {open && <TransactionForm onCancel={() => onOpenChange(false)} onSave={onSave} isSaving={isSaving} recoveryOperationKey={recoveryOperationKey} />}
+        {open && <TransactionForm initial={initial} onCancel={() => onOpenChange(false)} onSave={onSave} isSaving={isSaving} recoveryOperationKey={recoveryOperationKey} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-export function TransactionForm({ onCancel, onSave, isSaving, recoveryOperationKey = null }: {
+export function TransactionForm({ initial, onCancel, onSave, isSaving, recoveryOperationKey = null }: {
   onCancel: () => void
   onSave: (input: TransactionCreateInput, idempotencyKey: string) => Promise<void>
   isSaving: boolean
+  initial?: TransactionDto
   recoveryOperationKey?: string | null
 }) {
   const { accounts, categories } = useAccountCategoryData()
   const today = getTodayDateKey()
   const defaultAccount = accounts.data.find((account) => account.is_default) ?? accounts.data[0]
   const firstExpenseCategory = categories.data.find((item) => item.transaction_type === 'expense')
-  const [description, setDescription] = useState('')
-  const [amount, setAmount] = useState('')
-  const [type, setType] = useState<ApiTransactionType>('expense')
-  const [accountId, setAccountId] = useState(defaultAccount?.id ?? '')
-  const [categoryId, setCategoryId] = useState(firstExpenseCategory?.id ?? '')
-  const [date, setDate] = useState(today)
-  const [notes, setNotes] = useState('')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [amount, setAmount] = useState(initial ? String(initial.amount_paise).padStart(3, '0').replace(/(..)$/, '.$1') : '')
+  const [type, setType] = useState<ApiTransactionType>(initial?.transaction_type ?? 'expense')
+  const [accountId, setAccountId] = useState(initial?.account_id ?? defaultAccount?.id ?? '')
+  const [categoryId, setCategoryId] = useState(initial?.category_id ?? firstExpenseCategory?.id ?? '')
+  const [date, setDate] = useState(initial?.transaction_date ?? today)
+  const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState('')
   const [operation, setOperation] = useState<{ input: TransactionCreateInput; key: string } | null>(null)
   const [outcomeUncertain, setOutcomeUncertain] = useState(false)
@@ -96,6 +98,10 @@ export function TransactionForm({ onCancel, onSave, isSaving, recoveryOperationK
       setOutcomeUncertain(false)
       setError('')
     } catch (saveError) {
+      if (initial) {
+        setError(saveError instanceof Error ? saveError.message : 'Check history before retrying.')
+        return
+      }
       if (saveError instanceof PendingOperationStorageError) {
         setOperation(null)
         setOutcomeUncertain(false)
@@ -128,7 +134,7 @@ export function TransactionForm({ onCancel, onSave, isSaving, recoveryOperationK
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Add transaction</DialogTitle>
+        <DialogTitle>{initial ? 'Edit transaction' : 'Add transaction'}</DialogTitle>
         <DialogDescription>Record an income or expense on one of your backend accounts.</DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
@@ -178,7 +184,7 @@ export function TransactionForm({ onCancel, onSave, isSaving, recoveryOperationK
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter className="-mx-4 -mb-4">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>Cancel</Button>
-          <Button type="submit" disabled={isSaving || (!outcomeUncertain && (accounts.status !== 'success' || categories.status !== 'success'))}>{isSaving ? 'Saving…' : outcomeUncertain ? 'Retry same transaction' : 'Add transaction'}</Button>
+          <Button type="submit" disabled={isSaving || (!outcomeUncertain && (accounts.status !== 'success' || categories.status !== 'success'))}>{isSaving ? 'Saving…' : outcomeUncertain ? 'Retry same transaction' : initial ? 'Save changes' : 'Add transaction'}</Button>
         </DialogFooter>
       </form>
     </>

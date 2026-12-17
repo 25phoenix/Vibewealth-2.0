@@ -1,3 +1,4 @@
+import { AccountEditor } from "./AccountEditor"
 import { Tags, Wallet } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ function AccountDetails({ account }: { account: AccountDto }) {
         <div><dt className="text-xs text-muted-foreground">Allocated to savings goals</dt><dd className="mt-1 tabular-nums">{formatCurrency(account.goal_allocated_paise)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Opening balance</dt><dd className="mt-1 tabular-nums">{formatCurrency(account.opening_balance_paise)} <span className="text-xs text-muted-foreground">as of {formatDate(account.opening_balance_as_of)}</span></dd></div>
       </dl>
+      <AccountEditor account={account} />
     </article>
   )
 }
@@ -53,6 +55,7 @@ export function AccountCategorySummary() {
           <CardDescription>Balances and available-to-spend amounts from your authenticated account.</CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-4">
+          {accounts.status === "success" && <AccountEditor />}
           {accounts.status === 'loading' && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Loading accounts…</p>}
           {accounts.status === 'error' && <div className="grid justify-items-start gap-3"><p role="alert" className="text-sm text-destructive">Could not load accounts: {accounts.error}</p><Button variant="outline" onClick={() => void retryAccounts()}>Retry accounts</Button></div>}
           {accounts.status === 'success' && accounts.data.length === 0 && <EmptyState icon={Wallet} title="No accounts found" description="No active accounts are available for this user." />}

@@ -4285,3 +4285,124 @@ def test_dashboard_summary_aggregates_remain_exact_beyond_bigint(postgres_model_
     assert summary["account_totals"]["balance_paise"] == "18446744073709551614"
     assert summary["account_totals"]["goal_allocated_paise"] == "0"
     assert summary["account_totals"]["available_to_spend_paise"] == "18446744073709551614"
+
+
+def test_account_and_transaction_lifecycle_preserves_create_identity(auth_http_client):
+    client, settings, session = auth_http_client
+    owner, primary, food = _make_financial_user(session)
+    stranger, _, _ = _make_financial_user(session)
+    headers = _authenticated_finance_headers(client, settings, session, owner)
+    day = financial_today().isoformat()
+    account = dict(name="Cash", account_type="cash", opening_balance_paise=500,
+                   opening_balance_as_of=day)
+    result = client.post("/api/accounts", json=account, headers=headers)
+    assert result.status_code == 201
+    account_id = result.json()["id"]
+    path = "/api/accounts/" + account_id
+    assert client.patch(path, json={"name": "Pocket"}, headers=headers).json()["name"] == "Pocket"
+    payload = dict(account_id=account_id, category_id=str(food.id), transaction_type="expense",
+                   amount_paise=100, description="Lunch", transaction_date=day)
+    keyed = _transaction_headers(headers)
+
+    def submit():
+        return client.post("/api/transactions", json=payload, headers=keyed).json()["id"]
+
+    original = submit()
+    url = "/api/transactions/" + original
+    assert client.patch(url, json=dict(payload, amount_paise=501), headers=headers).status_code == 422
+    assert client.patch(url, json=dict(payload, amount_paise=250), headers=headers).status_code == 200
+    assert submit() == original
+    assert client.get(path).json()["balance_paise"] == 250
+    assert client.delete(path, headers=headers).status_code == 409
+    assert client.delete(url, headers=_origin_headers()).status_code == 403
+    other = _authenticated_finance_headers(client, settings, session, stranger)
+    assert client.delete(url, headers=other).status_code == 404
+    assert client.patch(url, json=payload, headers=other).status_code == 404
+    assert client.delete(path, headers=other).status_code == 404
+    headers = _authenticated_finance_headers(client, settings, session, owner)
+    keyed = _transaction_headers(headers, key=keyed["Idempotency-Key"])
+    assert client.delete(url, headers=headers).status_code == 204
+    assert submit() == original
+    assert client.get(url).status_code == 404
+    assert client.get(path).json()["balance_paise"] == 500
+    assert client.delete(path, headers=headers).status_code == 409
+    unused = client.post("/api/accounts", json=account, headers=headers).json()["id"]
+    assert client.delete("/api/accounts/" + unused, headers=headers).status_code == 204
+    assert client.get("/api/accounts/" + unused).status_code == 404
+
+
+def test_registered_finance_journey_and_relogin(auth_http_client):
+    client, _, _ = auth_http_client
+    today = financial_today()
+
+    def register():
+        credentials = dict(email=f"{uuid4().hex}@example.test", password=uuid4().hex + "Aa!")
+        result = client.post("/api/auth/register", headers=_origin_headers(),
+                             json=dict(credentials, account_type="bank"))
+        assert result.status_code == 201
+        return credentials
+
+    def csrf():
+        return {**_origin_headers(), "X-CSRF-Token": client.get("/api/auth/csrf").json()["csrf_token"]}
+
+    def logout():
+        assert client.post("/api/auth/logout", headers=csrf()).is_success
+        assert client.get("/api/auth/me").status_code == 401
+
+    def login():
+        assert client.post("/api/auth/login", headers=_origin_headers(), json=credentials).is_success
+        assert client.get("/api/auth/me").json()["email"] == credentials["email"]
+
+    credentials = register()
+    logout()
+    login()
+    headers = csrf()
+    account = client.get("/api/accounts").json()[0]["id"]
+    categories = client.get("/api/categories").json()
+
+    def entry(kind, amount):
+        category = next(c for c in categories if c["transaction_type"] == kind)
+        data = dict(account_id=account, category_id=category["id"], transaction_type=kind,
+                    amount_paise=amount, description="Journey", transaction_date=today.isoformat())
+        result = client.post("/api/transactions", headers=_transaction_headers(headers), json=data)
+        assert result.status_code == 201
+        return "/api/transactions/" + result.json()["id"], data
+
+    income, _ = entry("income", 10000)
+    expense, data = entry("expense", 2000)
+    extra, _ = entry("expense", 100)
+    budget = client.post("/api/budgets", headers=headers, json={
+        "month_start": today.replace(day=1).isoformat(), "limit_paise": 5000,
+    })
+    budget_path = "/api/budgets/" + budget.json()["id"]
+    assert client.patch(budget_path, headers=headers, json={"limit_paise": 6000}).is_success
+    assert client.patch(expense, headers=headers, json=dict(data, amount_paise=2500)).is_success
+    assert client.delete(extra, headers=headers).is_success
+    assert client.delete(income, headers=headers).status_code == 422
+    assert client.get(budget_path).json()["actual_spending_paise"] == "2500"
+    goal = client.post("/api/goals", headers=headers, json={"name": "Buffer", "target_paise": 8000})
+    goal_path = "/api/goals/" + goal.json()["id"]
+    for action, amount in (("contributions", 3000), ("withdrawals", 500)):
+        assert client.post(goal_path + "/" + action, headers=headers,
+                           json={"account_id": account, "amount_paise": amount}).is_success
+
+    def verify():
+        summary = client.get("/api/dashboard/summary").json()
+        assert summary["account_totals"]["balance_paise"] == "7500"
+        assert summary["account_totals"]["available_to_spend_paise"] == "5000"
+        assert summary["cash_flow"]["expenses_paise"] == "2500"
+        assert summary["cash_flow"]["income_paise"] == "10000"
+        assert client.get(goal_path).json()["allocated_paise"] == 2500
+
+    verify()
+    logout()
+    login()
+    verify()
+    logout()
+    register()
+    foreign = client.get("/api/accounts").json()[0]["id"]
+    for path in (expense, budget_path, goal_path, "/api/accounts/" + account):
+        assert client.get(path).status_code == 404
+    logout()
+    login()
+    assert client.get("/api/accounts/" + foreign).status_code == 404

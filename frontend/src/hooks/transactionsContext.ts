@@ -12,6 +12,7 @@ export interface TransactionsContextValue {
   query: TransactionListQuery
   isCreating: boolean
   mutationRevision: number
+  refreshFinancialData: () => void
   recovery: {
     status: 'checking' | 'ready' | 'not-found' | 'error' | 'invalid' | 'recovered'
     message: string | null

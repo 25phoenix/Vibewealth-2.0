@@ -293,3 +293,25 @@ def _account_balance_query(db: Session, *, user_id: UUID, as_of: date,
         account_id=account_id, include_archived=include_archived)).all()
     return [(account, int(balance), int(allocated), int(available))
             for account, balance, allocated, available in rows]
+
+
+def create_account(db: Session, *, user_id: UUID, values: dict) -> AccountSnapshot:
+    if values["opening_balance_as_of"] > financial_today():
+        raise InvalidAccountUpdateError("Opening date cannot be in the future")
+    account = Account(user_id=user_id, **values)
+    db.add(account)
+    db.flush()
+    return get_account(db, user_id=user_id, account_id=account.id)
+
+
+def archive_account(db: Session, *, user_id: UUID, account_id: UUID) -> None:
+    account = db.scalar(select(Account).where(
+        Account.id == account_id, Account.user_id == user_id, Account.archived_at.is_(None),
+    ).with_for_update())
+    if account is None:
+        raise AccountNotFoundError
+    if account.is_default or any(db.scalar(select(model.id).where(
+        model.account_id == account_id, model.user_id == user_id,
+    ).limit(1)) is not None for model in (Transaction, GoalEntry)):
+        raise InvalidAccountUpdateError("Default accounts and accounts with history cannot be archived")
+    account.archived_at = func.now()

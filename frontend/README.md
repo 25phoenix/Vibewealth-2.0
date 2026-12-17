@@ -1,6 +1,6 @@
 # VibeWealth frontend
 
-The frontend is a React, TypeScript, and Vite application. Sign-in, registration, session restoration, and sign-out use the FastAPI backend's cookie-based authentication. Settings loads authenticated account balances and active categories. Transactions lists and creates backend transactions; Budgets and Savings Goals use authenticated backend reads and mutations. The dashboard loads a tenant-scoped financial summary from the backend. Assistant conversations, history, deletion, turn recovery and retry/abandon use the authenticated API. Generation remains disabled until a local provider passes the approval and benchmark gates. Mock finance state exists only in memory for one authenticated session and is recreated on every login, including when the same user signs back in; preferences are stored locally.
+The frontend is a React, TypeScript, and Vite application. Sign-in, registration, session restoration, and sign-out use the FastAPI backend's cookie-based authentication. Settings manages accounts and lists active categories. Transactions, budgets, savings goals and dashboard summaries use authenticated APIs. Assistant generation is unavailable.
 
 ## Run locally
 
@@ -66,11 +66,8 @@ confirmed creation closes the dialog even
 if the subsequent list or account refresh fails; each resource can be retried
 without posting the transaction again. The transaction date defaults to the
 current `Asia/Kolkata` financial date and remains date-only. Failed definitive
-submissions preserve form values. The backend currently exposes no transaction
-update/delete routes. Assistant history is persistent; authenticated profile editing is unavailable. A new
-mock repository and assistant service are created for each authentication
-session; logout discards that session's mock state. Budget and goal API state is
-kept in separate session-scoped providers and never falls back to mock data.
+submissions preserve form values. Editing sends all editable fields via PATCH. Confirmed deletion uses DELETE.
+Both preserve the original creation key. Preferences are stored locally.
 
 ## Checks
 
@@ -86,8 +83,8 @@ npm run build
 - `src/components/ui/` contains shadcn/ui primitives generated and managed with the shadcn CLI.
 - `src/components/` contains reusable application components; page-level compositions live in `src/pages/`.
 - `src/types/` defines mock finance, preference, assistant, and backend API DTO contracts. Monetary DTOs use integer paise; unbounded budget and dashboard aggregates remain decimal strings and use `BigInt` for exact calculations.
-- `src/mocks/` contains sample finance records for unconnected areas. `src/services/api/` contains the shared client and typed auth/account/category/transaction/budget/goal/dashboard/assistant services; mock repository and assistant boundaries remain separate from API DTOs.
-- `src/hooks/` provides shared mock-finance state, session-scoped account/category, transaction, budget, savings-goal, and dashboard API state, and conversation behavior.
+- `src/mocks/` contains sample records for testing. `src/services/api/` contains the shared client and typed auth/account/category/transaction/budget/goal/dashboard/assistant services; mock repository and assistant boundaries remain separate from API DTOs.
+- `src/hooks/` provides local preferences, session-scoped account/category, transaction, budget, savings-goal, and dashboard API state, and conversation behavior.
 - `src/index.css` centralizes semantic color, surface, chart, and status tokens for theme changes and future visual refinement.
 
-The dashboard, transactions, budgets, savings goals, assistant, and settings are available from the responsive sidebar. All six pages load on demand with a shared loading fallback. Dashboard summaries, transactions, budgets, and savings goals use authenticated backend operations; assistant history uses authenticated persistent APIs and generation remains disabled pending approval. Dashboard totals that may exceed JavaScript's safe-integer range stay decimal strings and are formatted with `BigInt`; individual goal totals and transaction amounts use safe integer paise. A fresh mock repository and assistant service are selected for each session identity. Preferences are stored locally in the browser. Currency is fixed to INR, ordinary transactions are completed activity dated no later than today, and goal contributions are separate allocations rather than income or expense transactions. Budget aggregates retain decimal strings and use `BigInt` for exact operations; goal ledger entries are paginated and append-only.
+The dashboard, transactions, budgets, savings goals, assistant, and settings are available from the responsive sidebar. Dashboard summaries, transactions, budgets, and savings goals use authenticated backend operations; the assistant displays an unavailable state. Dashboard totals that may exceed JavaScript's safe-integer range stay decimal strings and are formatted with `BigInt`; individual goal totals and transaction amounts use safe integer paise. Preferences are stored locally in the browser. Currency is fixed to INR, ordinary transactions are completed activity dated no later than today, and goal contributions are separate allocations rather than income or expense transactions. Budget aggregates retain decimal strings and use `BigInt` for exact operations; goal ledger entries are paginated and append-only.

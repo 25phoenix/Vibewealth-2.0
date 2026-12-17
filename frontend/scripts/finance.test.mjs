@@ -4574,3 +4574,32 @@ test('dashboard provider retries failures, refreshes after mutations, and ignore
     assert.equal(sessionCalls, 2)
   } finally { await sessionMounted.unmount(); sessionMounted.close() }
 })
+
+test('editing preserves exact paise and notes, and cancelling deletion leaves history intact', async () => {
+  const item = validTransactionDto({ amount_paise: 5, notes: 'Lunch note' })
+  const mounted = await mountTransactionsPage({
+    service: {
+      async list() { return validTransactionPage([item]) },
+      async create() { assert.fail('Editing must not create a transaction') },
+      async resolveOperation() { return null },
+    },
+    accountsService: { async list() { return [validAccountDto()] } },
+    categoriesService: { async listActive() { return [validCategoryDto()] } },
+  })
+  try {
+    await mounted.flush()
+    let confirmed = false
+    mounted.document.defaultView.confirm = () => { confirmed = true; return false }
+    await mounted.clickButton('Delete')
+    assert.equal(confirmed, true)
+    await mounted.clickButton('Edit')
+    await mounted.flush()
+    assert.equal(mounted.document.querySelector('#transaction-description').value, item.description)
+    assert.equal(mounted.document.querySelector('#transaction-amount').value, '0.05')
+    assert.equal(mounted.document.querySelector('#transaction-date').value, item.transaction_date)
+    assert.equal(mounted.document.querySelector('textarea').value, item.notes)
+  } finally {
+    await mounted.unmount()
+    mounted.close()
+  }
+})

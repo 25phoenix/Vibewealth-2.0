@@ -15,6 +15,7 @@ from app.schemas.accounts import (
     AccountBalanceResponse,
     AccountResponse,
     AccountUpdateRequest,
+    AccountCreateRequest,
 )
 from app.services.accounts import (
     AccountNotFoundError,
@@ -25,6 +26,7 @@ from app.services.accounts import (
     get_account_balance,
     list_accounts,
     update_account,
+    create_account, archive_account,
 )
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
@@ -179,3 +181,31 @@ def patch_account(
     return _account_response(snapshot)
 
 
+
+
+@router.post("", dependencies=[Depends(require_csrf)], status_code=201)
+def add_account(payload: AccountCreateRequest, response: Response,
+                authenticated: AuthenticatedRequest = Depends(get_authenticated_request),
+                db: Session = Depends(get_db)) -> AccountResponse:
+    try:
+        snapshot = create_account(db, user_id=authenticated.current_user.user_id,
+                                  values=payload.model_dump())
+        _commit(db)
+    except InvalidAccountUpdateError as error:
+        raise _rollback_error(db, code=422, message=str(error)) from None
+    response.headers["Cache-Control"] = "no-store"
+    return _account_response(snapshot)
+
+
+@router.delete("/{account_id}", dependencies=[Depends(require_csrf)], status_code=204)
+def remove_account(account_id: UUID,
+                   authenticated: AuthenticatedRequest = Depends(get_authenticated_request),
+                   db: Session = Depends(get_db)) -> Response:
+    try:
+        archive_account(db, user_id=authenticated.current_user.user_id, account_id=account_id)
+        _commit(db)
+    except AccountNotFoundError:
+        raise _rollback_error(db, code=404, message="Account not found") from None
+    except InvalidAccountUpdateError as error:
+        raise _rollback_error(db, code=409, message=str(error)) from None
+    return Response(status_code=204)
