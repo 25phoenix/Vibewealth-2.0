@@ -39,6 +39,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     @field_validator("database_url")
@@ -50,11 +51,13 @@ class Settings(BaseSettings):
             return None
 
         try:
-            url = make_url(value.get_secret_value())
-        except ArgumentError as error:
-            raise ValueError("DATABASE_URL must be a valid SQLAlchemy URL") from error
+            url = make_url(value.get_secret_value().strip())
+        except (ArgumentError, ValueError):
+            raise ValueError("DATABASE_URL must be a valid SQLAlchemy URL") from None
 
-        if url.drivername != "postgresql+psycopg":
+        if url.drivername == "postgresql":
+            value = SecretStr(value.get_secret_value().strip().replace("postgresql:", "postgresql+psycopg:", 1))
+        elif url.drivername != "postgresql+psycopg":
             raise ValueError("DATABASE_URL must use the postgresql+psycopg driver")
         if not url.host or not url.database:
             raise ValueError("DATABASE_URL must include a host and database name")
@@ -166,4 +169,12 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return the cached application settings."""
 
-    return Settings()
+    settings = Settings()
+    if settings.app_environment == "production":
+        if not settings.database_url:
+            raise ValueError("Production requires DATABASE_URL")
+        url = settings.sqlalchemy_url
+        if url.host not in {"localhost", "127.0.0.1", "::1"}:
+            if url.query.get("sslmode") != "verify-full":
+                raise ValueError("External DATABASE_URL requires sslmode=verify-full")
+    return settings

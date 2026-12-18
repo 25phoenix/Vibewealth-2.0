@@ -1,0 +1,22 @@
+# Allow only deployment inputs.
+**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig*.json
+!frontend/vite.config.ts
+!frontend/index.html
+!frontend/src/**/*.ts
+!frontend/src/**/*.tsx
+!frontend/src/**/*.css
+!frontend/src/**/*.svg
+!frontend/src/**/*.png
+!frontend/public/*.svg
+!backend/requirements-runtime.lock
+!backend/alembic.ini
+!backend/alembic/**/*.py
+!backend/app/**/*.py
+**/.*
+**/node_modules
+**/__pycache__
+**/*credentials*
+**/*.test.*

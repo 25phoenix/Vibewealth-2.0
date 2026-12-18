@@ -1221,7 +1221,7 @@ def test_http_production_registration_uses_secure_host_cookie(postgres_model_ses
     try:
         with TestClient(
             application,
-            base_url="https://api.example.test",
+            base_url="https://app.example.test",
             raise_server_exceptions=False,
         ) as client:
             response = client.post(

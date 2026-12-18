@@ -12,8 +12,9 @@ engine = create_engine(
     settings.sqlalchemy_url,
     pool_pre_ping=True,
     connect_args={"connect_timeout": 5},
-    pool_size=5,
-    max_overflow=10,
+    hide_parameters=True,
+    pool_size=3,
+    max_overflow=2,
     pool_timeout=30,
     pool_recycle=1800,
 )

@@ -1,4 +1,4 @@
-export const DEFAULT_API_BASE_URL = 'http://localhost:8000'
+export const DEFAULT_API_BASE_URL = import.meta.env.PROD ? window.location.origin : 'http://localhost:8000'
 
 export class ApiError extends Error {
   readonly status: number
@@ -54,6 +54,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'credentia
 type FetchImplementation = typeof fetch
 
 export function getApiBaseUrl(configured = import.meta.env.VITE_API_BASE_URL): string {
+  if (import.meta.env.PROD) return DEFAULT_API_BASE_URL
   const value = configured?.trim() || DEFAULT_API_BASE_URL
   return value.replace(/\/+$/, '')
 }

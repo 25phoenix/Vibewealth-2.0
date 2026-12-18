@@ -1,5 +1,7 @@
 """FastAPI application assembly."""
 
+from pathlib import Path
+from app.frontend import configure_frontend
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -31,7 +33,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if configured_settings.sqlalchemy_url != engine.url:
         raise ValueError("Application settings must match the configured database engine")
 
+    production = configured_settings.app_environment == "production"
     application = FastAPI(
+        openapi_url=None if production else "/openapi.json",
+        redirect_slashes=not production,
         title=configured_settings.app_title,
         version=configured_settings.app_version,
         lifespan=lifespan,
@@ -51,6 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.add_middleware(AssistantNoStoreMiddleware)
     application.include_router(router)
+    if production:
+        configure_frontend(application, Path(__file__).resolve().parents[1] / "dist")
     return application
 
 

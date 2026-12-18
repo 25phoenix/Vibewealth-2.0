@@ -10,6 +10,8 @@ is sent, and no abandoned database thread is used.
 from contextvars import ContextVar
 from dataclasses import dataclass
 import ipaddress
+import re
+import socket
 import time
 
 import anyio
@@ -34,6 +36,7 @@ def expired():
 @dataclass(frozen=True)
 class Budget:
     deadline: float
+    hostaddr: str | None = None
 
     def remaining(self):
         value = self.deadline - time.monotonic()
@@ -87,15 +90,19 @@ class AssistantDatabase:
         params = dict(params)
         adapter_context = params.pop("context", None)
         host = params.get("host", "localhost")
+        self._dns_host = None
         if host == "localhost":
             params["hostaddr"] = "127.0.0.1"
         else:
-            # Fail closed instead of allowing blocking DNS/service discovery to
-            # escape the connection deadline. Local checkout uses localhost.
             try:
                 params["hostaddr"] = str(ipaddress.ip_address(host))
             except ValueError:
-                raise ValueError("Assistant database requires localhost or a literal address") from None
+                if (params.get("sslmode") != "verify-full" or host != source.url.host
+                        or len(host) > 253 or "." not in host
+                        or not all(re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
+                                   for label in host.split("."))):
+                    raise ValueError("Assistant DNS requires a valid hostname and verified TLS") from None
+                self._dns_host = host
         params["options"] = "-c statement_timeout=2000 -c lock_timeout=2000"
 
         def connect():
@@ -104,7 +111,11 @@ class AssistantDatabase:
             # Unlike connect_timeout's integer rounding, wait_conn accepts the
             # exact remaining subsecond budget. hostaddr avoids synchronous DNS.
             try:
-                conninfo = make_conninfo(**params)
+                # Keep host for TLS/SNI and pin the resolved address for libpq.
+                connection_params = params.copy()
+                if self._dns_host:
+                    connection_params["hostaddr"] = budget.hostaddr
+                conninfo = make_conninfo(**connection_params)
             except Exception:
                 raise ContractViolation(HttpErrorCode.DATABASE_UNAVAILABLE) from None
             def connection_generator():
@@ -185,6 +196,13 @@ class AssistantDatabase:
 
         try:
             with anyio.fail_after(budget.remaining()):
+                if self._dns_host:
+                    try:
+                        with anyio.fail_after(min(CONNECT_DEADLINE_SECONDS, budget.remaining())):
+                            addresses = await anyio.getaddrinfo(self._dns_host, None, type=socket.SOCK_STREAM)
+                        budget = Budget(deadline, addresses[0][4][0])
+                    except (OSError, IndexError):
+                        raise ContractViolation(HttpErrorCode.DATABASE_UNAVAILABLE) from None
                 # Cancellation never abandons the worker. Driver deadlines end
                 # I/O and close the Session before its caller releases capacity.
                 result = await anyio.to_thread.run_sync(work, abandon_on_cancel=False)

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { Header } from '@/components/layout/Header'
 import { AppSidebar } from '@/components/layout/Sidebar'
 import { navigationItems, settingsItem, type NavigationItem } from '@/components/layout/navigation'
@@ -30,12 +30,27 @@ function PageLoadingFallback() {
   return <div className="page-content grid gap-4" role="status" aria-live="polite" aria-label="Loading page"><Skeleton className="h-8 w-52" /><Skeleton className="h-28 w-full" /><Skeleton className="h-56 w-full" /></div>
 }
 
+function pagePath(item: NavigationItem) {
+  return '/' + item.label.toLowerCase().replaceAll(' ', '-')
+}
+
+function currentPage() {
+  return [...navigationItems, settingsItem].find(item => pagePath(item) === window.location.pathname)
+    ?? navigationItems[0]
+}
+
 function AppFrame() {
-  const [activeItem, setActiveItem] = useState<NavigationItem>(navigationItems[0])
+  const [activeItem, setActiveItem] = useState<NavigationItem>(currentPage)
+  useEffect(() => {
+    const restore = () => setActiveItem(currentPage())
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
   const { setOpenMobile } = useSidebar()
   const auth = useAuth()
 
   const handleNavigate = (item: NavigationItem) => {
+    if (pagePath(item) !== window.location.pathname) window.history.pushState(null, '', pagePath(item))
     setActiveItem(item)
     setOpenMobile(false)
   }
