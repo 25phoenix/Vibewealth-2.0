@@ -2766,7 +2766,7 @@ test('Settings displays backend account values and separates income from expense
   const repository = new MockFinanceRepository()
   const financeValue = {
     snapshot: repository.getSnapshot(),
-    preferences: { currency: 'INR', theme: 'light', budgetAlerts: true, weeklySummary: false },
+    preferences: { currency: 'INR', theme: 'light' },
     updatePreferences: () => {},
     updateProfile: async () => {},
     isMutating: false,
@@ -3307,7 +3307,7 @@ test('authenticated identity surfaces ignore demo profiles and expose no pretend
   const { AssistantPage } = await server.ssrLoadModule('/src/pages/AssistantPage.tsx')
   const financeValue = {
     snapshot: new MockFinanceRepository().getSnapshot(),
-    preferences: { currency: 'INR', theme: 'light', budgetAlerts: true, weeklySummary: false },
+    preferences: { currency: 'INR', theme: 'light' },
     updatePreferences() {},
     updateProfile() { assert.fail('Authenticated identity must never be saved to the mock repository') },
   }
@@ -3362,7 +3362,7 @@ test('Settings follows restored backend identity through a new session and logou
   })
   const financeValue = {
     snapshot: new MockFinanceRepository().getSnapshot(),
-    preferences: { currency: 'INR', theme: 'light', budgetAlerts: true, weeklySummary: false },
+    preferences: { currency: 'INR', theme: 'light' },
     updatePreferences() {},
   }
   const children = createElement(FinanceContext.Provider, { value: financeValue },
@@ -4421,6 +4421,27 @@ test('goal money dialog preserves a selected account that remains eligible after
     await mounted.setAmount('1.00')
     await mounted.submit()
     assert.deepEqual(calls, [[secondary.id, 100]])
+  } finally { await mounted.unmount(); mounted.close() }
+})
+
+test('goal money dialog uses the first eligible account when the selection disappears with the menu open', async () => {
+  const primary = validAccountDto({ name: 'First account' })
+  const secondary = secondaryGoalAccount()
+  const tertiary = tertiaryGoalAccount()
+  const calls = []
+  const mounted = await mountGoalMoneyDialog({ accounts: [primary, secondary], onSave: async (...args) => calls.push(args) })
+  try {
+    await mounted.selectAccount(secondary.name)
+    assert.equal(mounted.selectedAccountText(), secondary.name)
+    const trigger = mounted.document.querySelector('#goal-account')
+    await act(async () => trigger.click())
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+
+    await mounted.rerenderAccounts([tertiary, primary])
+    assert.equal(mounted.selectedAccountText(), tertiary.name)
+    await mounted.setAmount('1.00')
+    await mounted.submit()
+    assert.deepEqual(calls, [[tertiary.id, 100]])
   } finally { await mounted.unmount(); mounted.close() }
 })
 

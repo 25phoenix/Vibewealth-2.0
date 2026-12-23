@@ -189,10 +189,6 @@ export function AuthPage() {
                   : (registering ? 'Create account' : 'Sign in')}
               </Button>
             </form>
-
-            <p className="text-center text-xs leading-relaxed text-muted-foreground">
-              Finance pages currently show sample data and are not connected to your account.
-            </p>
           </CardContent>
         </Card>
       </div>

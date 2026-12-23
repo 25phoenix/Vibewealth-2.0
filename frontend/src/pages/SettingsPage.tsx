@@ -1,4 +1,4 @@
-import { Bell, CircleUserRound, Info, LockKeyhole, Moon, Wallet } from 'lucide-react'
+import { CircleUserRound, LockKeyhole, Moon, Wallet } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -42,7 +42,7 @@ export function SettingsPage() {
         <Card className="gap-0 py-0">
           <CardHeader className="px-5 pb-1 pt-5">
             <div className="flex items-center gap-2"><Wallet size={17} className="text-primary" /><CardTitle className="text-base">Preferences</CardTitle></div>
-            <CardDescription>Choose the display options available in this frontend preview.</CardDescription>
+            <CardDescription>View your currency and choose a theme for this browser.</CardDescription>
           </CardHeader>
           <CardContent className="divide-y divide-border px-5 pb-2 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
@@ -52,14 +52,6 @@ export function SettingsPage() {
             <div className="flex items-center justify-between gap-4 py-4">
               <div className="flex items-start gap-3"><Moon size={17} className="mt-0.5 text-muted-foreground" /><div className="grid gap-1"><span className="text-sm font-medium">Dark appearance</span><span className="text-xs text-muted-foreground">Apply a darker color theme across the app.</span></div></div>
               <Switch checked={preferences.theme === 'dark'} onCheckedChange={(checked) => updatePreferences({ theme: checked ? 'dark' : 'light' })} aria-label="Dark appearance" />
-            </div>
-            <div className="flex items-center justify-between gap-4 py-4">
-              <div className="flex items-start gap-3"><Bell size={17} className="mt-0.5 text-muted-foreground" /><div className="grid gap-1"><span className="text-sm font-medium">Budget reminders</span><span className="text-xs text-muted-foreground">Save this preference for a future notification service.</span></div></div>
-              <Switch checked={preferences.budgetAlerts} onCheckedChange={(checked) => updatePreferences({ budgetAlerts: checked })} aria-label="Budget reminder preference" />
-            </div>
-            <div className="flex items-center justify-between gap-4 py-4">
-              <div className="flex items-start gap-3"><Info size={17} className="mt-0.5 text-muted-foreground" /><div className="grid gap-1"><span className="text-sm font-medium">Weekly money summary</span><span className="text-xs text-muted-foreground">This saves a preference only; no notifications are sent.</span></div></div>
-              <Switch checked={preferences.weeklySummary} onCheckedChange={(checked) => updatePreferences({ weeklySummary: checked })} aria-label="Weekly summary preference" />
             </div>
           </CardContent>
         </Card>

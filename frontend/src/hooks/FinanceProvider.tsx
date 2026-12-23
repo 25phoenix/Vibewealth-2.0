@@ -5,8 +5,6 @@ import { FinanceContext, type FinanceContextValue } from './financeContext'
 const defaultPreferences: UserPreferences = {
   currency: 'INR',
   theme: 'light',
-  budgetAlerts: true,
-  weeklySummary: false,
 }
 
 function readPreferences(): UserPreferences {
@@ -18,8 +16,6 @@ function readPreferences(): UserPreferences {
     return {
       currency: 'INR',
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
-      budgetAlerts: typeof parsed.budgetAlerts === 'boolean' ? parsed.budgetAlerts : defaultPreferences.budgetAlerts,
-      weeklySummary: typeof parsed.weeklySummary === 'boolean' ? parsed.weeklySummary : defaultPreferences.weeklySummary,
     }
   } catch {
     return defaultPreferences

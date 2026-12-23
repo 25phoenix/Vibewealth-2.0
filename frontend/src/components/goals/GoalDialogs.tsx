@@ -178,7 +178,10 @@ function GoalMoneyForm({ goal, direction, onCancel, onSave, isSaving }: {
       </DialogHeader>
       <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
         <FormField id="goal-account" label="Account">
-          <NamedSelect id="goal-account" value={accountId} onChange={setAccountId}
+          {/* Reset Base UI's initial selection when the options change so it cannot
+              restore a stale default while the popup is open or closing. */}
+          <NamedSelect key={eligibleAccounts.map((account) => account.id).join(',')}
+            id="goal-account" value={accountId} onChange={setAccountId}
             disabled={isSaving || outcomeUnknown || (direction === 'add' && accounts.status !== 'success')}
             placeholder={accounts.status === 'loading' ? 'Loading accounts…' : 'Choose an account'}
             options={eligibleAccounts.map((account) => ({
