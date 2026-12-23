@@ -1,6 +1,6 @@
-# VibeWealth frontend
+# Cashmere frontend
 
-The frontend is a React, TypeScript, and Vite application. Sign-in, registration, session restoration, and sign-out use the FastAPI backend's cookie-based authentication. Settings manages accounts and lists active categories. Transactions, budgets, savings goals and dashboard summaries use authenticated APIs. Assistant uses local rules and persistent backend conversations.
+The frontend is a React, TypeScript, and Vite application. Sign-in, registration, session restoration, and sign-out use the FastAPI backend's cookie-based authentication. Settings manages accounts and lists active categories. Transactions, budgets, savings goals and dashboard summaries use authenticated APIs. Cashmere Insights uses deterministic local rules and persistent backend conversations.
 
 ## Run locally
 
@@ -87,4 +87,4 @@ npm run build
 - `src/hooks/` provides local preferences, session-scoped account/category, transaction, budget, savings-goal, and dashboard API state, and conversation behavior.
 - `src/index.css` centralizes semantic color, surface, chart, and status tokens for theme changes and future visual refinement.
 
-The dashboard, transactions, budgets, savings goals, assistant, and settings are available from the responsive sidebar. Dashboard summaries, transactions, budgets, and savings goals use authenticated backend operations. Assistant sends authenticated questions with `mode=rules`. Dashboard totals that may exceed JavaScript's safe-integer range stay decimal strings and are formatted with `BigInt`; individual goal totals and transaction amounts use safe integer paise. Preferences are stored locally in the browser. Currency is fixed to INR, ordinary transactions are completed activity dated no later than today, and goal contributions are separate allocations rather than income or expense transactions. Budget aggregates retain decimal strings and use `BigInt` for exact operations; goal ledger entries are paginated and append-only.
+The dashboard, transactions, budgets, savings goals, Cashmere Insights, and settings are available from the responsive sidebar. Dashboard summaries, transactions, budgets, and savings goals use authenticated backend operations. Cashmere Insights sends authenticated questions with `mode=rules`. Dashboard totals that may exceed JavaScript's safe-integer range stay decimal strings and are formatted with `BigInt`; individual goal totals and transaction amounts use safe integer paise. Preferences are stored locally in the browser. Currency is fixed to INR, ordinary transactions are completed activity dated no later than today, and goal contributions are separate allocations rather than income or expense transactions. Budget aggregates retain decimal strings and use `BigInt` for exact operations; goal ledger entries are paginated and append-only.

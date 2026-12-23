@@ -74,7 +74,7 @@ function AppFrame() {
         />
         <div className="mx-4 mt-3 rounded-xl border border-primary/15 bg-secondary px-3 py-2 text-xs leading-relaxed text-secondary-foreground sm:mx-6">
           <p role="status" aria-live="polite">
-            Signed in as {auth.user?.email}. Accounts, active categories, transactions, budgets, savings goals, and dashboard summaries are connected to this account. Your rule-based assistant saves conversations.
+            Signed in as {auth.user?.email}. Accounts, active categories, transactions, budgets, savings goals, and dashboard summaries are connected to this account. Cashmere Insights, your rule-based assistant, saves conversations.
           </p>
           {auth.authError && <p role="alert" className="mt-1 text-destructive">{auth.authError}</p>}
         </div>

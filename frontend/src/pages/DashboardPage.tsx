@@ -116,7 +116,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   if (summary.status === 'error' || summary.data === null) {
     return (
       <div className="page-content grid gap-5">
-        <PageHeader title="Your money, in perspective." description={`Good to see you, ${firstName}.`} />
+        <PageHeader title="Personal finance, refined." description={`Good to see you, ${firstName}.`} />
         <Card><CardContent className="grid justify-items-start gap-3 p-6">
           <p role="alert" className="text-sm text-destructive">{summary.error ?? 'Could not load your financial summary.'}</p>
           <Button onClick={() => void retry()}>Retry summary</Button>
@@ -134,7 +134,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       <section className="welcome-row" aria-labelledby="welcome-heading">
         <div>
           <p className="date-line">{formatDate(getTodayDateKey(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <h1 id="welcome-heading">Your money, in perspective.</h1>
+          <h1 id="welcome-heading">Personal finance, refined.</h1>
           <p className="welcome-subtitle">Good to see you, {firstName}. Here's your monthly overview.</p>
         </div>
         <Badge variant="outline" className="gap-2"><span aria-hidden="true" className="size-2 rounded-full bg-positive" />Live account data</Badge>

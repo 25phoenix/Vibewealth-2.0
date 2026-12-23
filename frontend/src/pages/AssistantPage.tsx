@@ -58,8 +58,8 @@ export function AssistantPage({ messages, isTyping, onSend, onClear, controller 
   return (
     <div className="page-content assistant-page">
       <PageHeader
-        title="Vibe Assistant"
-        description="Your rule-based financial assistant. Answers use your recorded data."
+        title="Cashmere Insights"
+        description="Your deterministic, rule-based financial assistant. Answers use your recorded data."
         action={<Button variant="outline" disabled={isTyping || !controller?.conversation} onClick={() => setConfirmClear(true)}><Trash2 />Delete conversation</Button>}
       />
       {controller && <section className="grid gap-3" aria-label="Saved conversations">

@@ -23,7 +23,7 @@ def clear_dependency_overrides():
 
 
 def test_application_starts() -> None:
-    assert app.title == "VibeWealth API"
+    assert app.title == "Cashmere API"
     assert app.version == "0.1.0"
 
 

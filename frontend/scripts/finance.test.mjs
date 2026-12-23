@@ -674,7 +674,7 @@ for (const failurePath of ['me', 'csrf']) {
     const mounted = await mountAuthProvider(service)
     try {
       assert.equal(mounted.status, 'restore-error')
-      assert.match(mounted.text, /Unable to reach VibeWealth/)
+      assert.match(mounted.text, /Unable to reach Cashmere/)
       assert.equal(calls.filter((call) => call.key === 'GET /api/auth/me').length, 1)
       await act(async () => mounted.auth.retrySessionRestore())
       assert.equal(mounted.status, 'authenticated')
@@ -2673,7 +2673,7 @@ test('account and category failures are retryable and never fall back to mock fi
     assert.equal(mounted.data.categories.status, 'error')
     assert.deepEqual(mounted.data.accounts.data, [])
     assert.deepEqual(mounted.data.categories.data, [])
-    assert.match(mounted.data.accounts.error, /Unable to reach VibeWealth/)
+    assert.match(mounted.data.accounts.error, /Unable to reach Cashmere/)
     assert.doesNotMatch(JSON.stringify(mounted.data), /Groceries|Coffee|Alex Morgan/)
 
     await act(async () => Promise.all([mounted.data.retryAccounts(), mounted.data.retryCategories()]))
@@ -3555,7 +3555,7 @@ test('reported goals response recovers after a failed request through explicit S
   try {
     assert.equal(mounted.current.goals.status, 'error')
     assert.equal(mounted.current.goals.data, null)
-    assert.match(mounted.text, /Unable to reach VibeWealth/)
+    assert.match(mounted.text, /Unable to reach Cashmere/)
     assert.doesNotMatch(mounted.text, /Emergency fund/)
     assert.equal(requests, 1)
     await act(async () => mounted.current.retryGoals())
@@ -3563,7 +3563,7 @@ test('reported goals response recovers after a failed request through explicit S
     assert.equal(mounted.current.goals.status, 'success', mounted.current.goals.error)
     assert.deepEqual(mounted.current.goals.data, reportedGoalPage)
     assert.match(mounted.text, /Emergency fund/)
-    assert.doesNotMatch(mounted.text, /Unable to reach VibeWealth|Could not load savings goals/)
+    assert.doesNotMatch(mounted.text, /Unable to reach Cashmere|Could not load savings goals/)
   } finally { await mounted.unmount(); mounted.close() }
 })
 
@@ -4175,13 +4175,13 @@ test('Savings Goals card contribution flow can open and genuinely retry failed s
   const mounted = await mountSavingsGoalsFlow({ accountFailure: true })
   try {
     await mounted.click('Contribute', mounted.card('Emergency fund'))
-    assert.match(mounted.dialog().textContent, /Unable to reach VibeWealth/)
+    assert.match(mounted.dialog().textContent, /Unable to reach Cashmere/)
     assert.match(mounted.dialog().textContent, /Could not load accounts/)
     assert.doesNotMatch(mounted.dialog().textContent, /Could not load savings goals/)
     await mounted.click('Retry accounts', mounted.dialog())
     assert.equal(mounted.calls.filter(({ path }) => path === '/api/accounts').length, 2)
     assert.equal(mounted.document.getElementById('goal-account').disabled, false)
-    assert.doesNotMatch(mounted.dialog().textContent, /Unable to reach VibeWealth|Loading accounts|Could not load accounts/)
+    assert.doesNotMatch(mounted.dialog().textContent, /Unable to reach Cashmere|Loading accounts|Could not load accounts/)
   } finally { await mounted.close() }
 })
 

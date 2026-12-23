@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 
 class User(Base):
-    """A registered VibeWealth user."""
+    """A registered Cashmere user."""
 
     __tablename__ = "users"
     __table_args__ = (

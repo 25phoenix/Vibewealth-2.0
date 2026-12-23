@@ -6,7 +6,7 @@ import type { AuthSessionIdentity } from '@/types/auth'
 import { AuthOperationGuard } from './authOperationGuard'
 import { AuthContext, type AuthContextValue, type SessionStatus } from './authContext'
 
-const RECONCILIATION_MESSAGE = 'The server accepted your request, but VibeWealth could not finish verifying the session. Retry to check the existing session; do not submit your credentials again.'
+const RECONCILIATION_MESSAGE = 'The server accepted your request, but Cashmere could not finish verifying the session. Retry to check the existing session; do not submit your credentials again.'
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiNetworkError) return error.message

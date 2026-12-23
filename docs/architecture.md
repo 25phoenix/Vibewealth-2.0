@@ -1,12 +1,12 @@
 
-# VibeWealth 2.0 – System Architecture
+# Cashmere – System Architecture
 
 ## 1. Overview
 
-VibeWealth has a React frontend and a separately implemented FastAPI backend.
+Cashmere has a React frontend and a separately implemented FastAPI backend.
 The frontend uses backend cookie authentication, reads real accounts and
 active categories, and connects transactions, budgets, savings goals, and
-dashboard summaries through authenticated APIs. Assistant uses authenticated, persistent conversations. The backend provides PostgreSQL-backed
+dashboard summaries through authenticated APIs. Cashmere Insights uses authenticated, persistent conversations. The backend provides PostgreSQL-backed
 authentication, account reads/metadata updates, income/expense transaction
 operations, monthly budget CRUD and actual-spending calculations, and
 savings-goal allocation APIs. Generative providers are disabled.
@@ -27,7 +27,7 @@ Responsibilities:
 - Handle forms and user interactions.
 - Display financial analytics.
 - Communicate with backend APIs.
-- Display AI assistant conversations.
+- Display Cashmere Insights conversations.
 
 Current implementation:
 - `src/pages/` composes the dashboard, transactions, budgets, savings goals, assistant, and settings screens.
@@ -56,7 +56,7 @@ not persisted in browser storage. Preferences use local browser storage.
 ### Frontend finance API integration contract
 
 - **Ownership and isolation:** every financial record belongs to an authenticated user. FastAPI derives that user from the authenticated request; it must not trust a client-supplied owner ID. Every read, update, and delete is scoped to that user. The frontend's single mock repository is demo state, not a tenant boundary.
-- **Financial data access:** the UI calls service/repository interfaces. The mock repository and assistant service are newly created for each authentication session and discarded at logout; they are demo state, not a tenant boundary. Account/category, transaction, budget, and goal API services send authenticated requests through the shared client; the backend owns database access and authoritative financial calculations. The Assistant page calls the authenticated API directly through its conversation hook.
+- **Financial data access:** the UI calls service/repository interfaces. The mock repository and assistant service are newly created for each authentication session and discarded at logout; they are demo state, not a tenant boundary. Account/category, transaction, budget, and goal API services send authenticated requests through the shared client; the backend owns database access and authoritative financial calculations. The Cashmere Insights page calls the authenticated API directly through its conversation hook.
 - **Validation:** browser form validation improves usability but is never a security boundary. FastAPI validates request schemas, record ownership, category/month uniqueness, dates, and positive safe integer amounts in paise before persistence or calculation.
 - **Money and currency:** the initial product is INR-only. Stored amounts and limits are integer paise; currency formatting is presentation-only. Do not relabel paise as another currency without an explicit conversion and source-currency model.
 - **Transaction dates:** ordinary transactions represent completed activity and must have a valid date no later than the current `Asia/Kolkata` financial date. The UI sends date-only values without converting them through UTC or using device-local time. Scheduled transactions are a separate future feature and must not be represented as completed transactions.

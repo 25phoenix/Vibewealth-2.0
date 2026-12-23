@@ -16,7 +16,7 @@ _DEVELOPMENT_CSRF_SECRET = "vibewealth-local-development-csrf-secret-rotate-for-
 class Settings(BaseSettings):
     """Settings loaded from environment variables and an optional .env file."""
 
-    app_title: str = "VibeWealth API"
+    app_title: str = "Cashmere API"
     app_version: str = "0.1.0"
     database_url: SecretStr | None = None
     postgres_host: str = "localhost"
@@ -41,6 +41,11 @@ class Settings(BaseSettings):
         extra="ignore",
         hide_input_in_errors=True,
     )
+
+    @field_validator("app_title")
+    @classmethod
+    def normalize_legacy_title(cls, value: str) -> str:
+        return "Cashmere API" if value == "VibeWealth API" else value
 
     @field_validator("database_url")
     @classmethod

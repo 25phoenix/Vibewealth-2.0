@@ -1,1 +1,1 @@
-"""VibeWealth backend application package."""
+"""Cashmere backend application package."""

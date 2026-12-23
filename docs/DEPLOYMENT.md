@@ -1,4 +1,4 @@
-# VibeWealth production
+# Cashmere production
 
 Run one Docker web service and one persistent PostgreSQL database. The image
 builds React with Node 24 and serves the compiled files and FastAPI routes

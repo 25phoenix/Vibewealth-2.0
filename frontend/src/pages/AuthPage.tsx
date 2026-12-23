@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Sprout } from 'lucide-react'
+import { CashmereBrand } from '@/components/shared/CashmereBrand'
 import { FormField } from '@/components/shared/FormField'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -62,26 +62,21 @@ export function AuthPage() {
     <main className="grid min-h-screen place-items-center bg-background px-4 py-8 sm:px-6">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-center gap-2.5 text-foreground">
-          <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
-            <Sprout size={21} aria-hidden="true" />
-          </span>
-          <span className="text-xl font-semibold tracking-tight">
-            vibe<span className="font-normal text-primary">wealth</span>
-          </span>
+          <CashmereBrand large />
         </div>
 
         <Card className="border-0 shadow-xl shadow-foreground/5 ring-1 ring-foreground/10">
           <CardHeader className="gap-2 pb-2">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-              Your money, in perspective
+              Personal finance, refined.
             </p>
             <CardTitle className="text-2xl">
               {registering ? 'Create your account' : 'Welcome back'}
             </CardTitle>
             <CardDescription>
               {registering
-                ? 'Set up your secure VibeWealth account to get started.'
-                : 'Sign in to continue to VibeWealth.'}
+                ? 'Set up your secure Cashmere account to get started.'
+                : 'Sign in to continue to Cashmere.'}
             </CardDescription>
           </CardHeader>
 

@@ -18,16 +18,16 @@ export function Header({ title, onAssistantClick, onLogout, isLoggingOut }: Head
           <span className="sr-only">Open navigation</span>
         </SidebarTrigger>
         <div className="breadcrumb">
-          <span>My money</span>
-          <span aria-hidden="true" className="text-border">/</span>
-          <strong>{title}</strong>
+          <span>Cashmere</span>
+          <span aria-hidden="true" className="hidden text-border sm:inline">/</span>
+          <strong className="hidden sm:inline">{title === 'Assistant' ? 'Insights' : title}</strong>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <Button variant="secondary" size="sm" onClick={onAssistantClick} className="ask-vibe rounded-lg px-3 font-medium">
+        <Button variant="secondary" size="sm" aria-label="Ask Cashmere Insights" onClick={onAssistantClick} className="ask-insights rounded-lg px-3 font-medium">
           <Sparkles aria-hidden="true" />
-          <span>Ask Vibe</span>
-          <ArrowUpRight aria-hidden="true" className="ask-vibe-arrow" />
+          <span>Ask Insights</span>
+          <ArrowUpRight aria-hidden="true" className="ask-insights-arrow hidden sm:inline" />
         </Button>
         <Button
           type="button"

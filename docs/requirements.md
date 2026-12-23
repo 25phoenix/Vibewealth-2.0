@@ -1,5 +1,5 @@
 
-# VibeWealth 2.0 – Product Requirements
+# Cashmere – Product Requirements
 
 ## 1. Target Audience
 
@@ -14,7 +14,7 @@ Young adults, students, and early-career professionals who want to understand an
 5. They establish monthly budgets.
 6. They create savings goals.
 7. They monitor their finances through a dashboard.
-8. They interact with an AI assistant that understands their financial situation.
+8. They interact with Cashmere Insights to explore their financial records.
 
 ## 3. Functional Requirements
 
@@ -59,9 +59,9 @@ Users should be able to:
 - View the remaining amount.
 - Receive suggestions for reaching their goals.
 
-### 3.5 AI Financial Assistant
+### 3.5 Cashmere Insights
 
-The assistant is a central feature of VibeWealth.
+Cashmere Insights is a deterministic, rule-based financial assistant.
 
 It should eventually be able to:
 

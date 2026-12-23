@@ -18,7 +18,7 @@ export class ApiError extends Error {
 
 export class ApiNetworkError extends Error {
   constructor() {
-    super('Unable to reach VibeWealth. Check that the backend is running and try again.')
+    super('Unable to reach Cashmere. Check that the backend is running and try again.')
     this.name = 'ApiNetworkError'
   }
 }

@@ -4,8 +4,8 @@
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; height: 64px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--background) 94%, white); }
 .breadcrumb { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--muted-foreground); font-size: 12px; }
 .breadcrumb strong { overflow: hidden; color: var(--foreground); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.ask-vibe { color: var(--primary); }
-.ask-vibe-arrow { opacity: .55; }
+.ask-insights { color: var(--primary); }
+.ask-insights-arrow { opacity: .55; }
 .page-content { width: min(100%, 1240px); margin: 0 auto; padding: clamp(24px, 4vw, 42px) clamp(16px, 3vw, 40px) 40px; }
 .welcome-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .date-line { margin: 0 0 8px; color: var(--muted-foreground); font-size: 11px; font-weight: 550; letter-spacing: .04em; text-transform: uppercase; }

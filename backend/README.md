@@ -1,4 +1,4 @@
-# VibeWealth Backend
+# Cashmere Backend
 
 The backend is a modular FastAPI application using SQLAlchemy 2.x and local
 PostgreSQL. It includes models and Alembic migrations for users, accounts,
@@ -61,7 +61,7 @@ test -f .env || cp .env.example .env
 | `POSTGRES_HOST` | `localhost` | PostgreSQL host used by the backend |
 | `POSTGRES_PORT` | `5432` | Host loopback port mapped to PostgreSQL |
 | `DATABASE_URL` | *(optional)* | Full `postgresql+psycopg` override; leave blank to construct the URL from `POSTGRES_*` settings |
-| `APP_TITLE` | `VibeWealth API` | FastAPI application title |
+| `APP_TITLE` | `Cashmere API` | FastAPI application title |
 | `APP_VERSION` | `0.1.0` | API version |
 | `APP_ENVIRONMENT` | *(required)* | Explicitly select `development`, `test`, or `production`; missing or unsupported values fail startup |
 | `ALLOWED_FRONTEND_ORIGINS` | `["http://localhost:5173"]` | JSON list of exact allowed frontend origins; wildcards are rejected |

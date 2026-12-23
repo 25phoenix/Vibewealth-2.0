@@ -1,12 +1,14 @@
-# VibeWealth 2.0
+# Cashmere
 
-VibeWealth is a personal finance application in development. The repository
+Personal finance, refined.
+
+Cashmere is a personal finance application. The repository
 contains a React frontend and a separate FastAPI backend. Frontend registration,
 login, session restoration, and logout use the backend. Settings loads
 authenticated account balances and active categories. Transactions, budgets, savings goals and dashboard summaries use the authenticated backend.
-The rule-based assistant answers read-only questions from your own records.
+Cashmere Insights, the deterministic, rule-based assistant, answers read-only questions from your own records.
 It uses local Python rules and PostgreSQL, with no model or external service.
-Apply the backend migrations through `ab71ca8e1042` before opening Assistant.
+Apply the backend migrations through `ab71ca8e1042` before opening Cashmere Insights.
 
 ## Current implementation
 
